@@ -77,11 +77,22 @@
   sửa thêm: DbtCliResource trỏ thẳng `dbt.exe` của .venv (trước đó lỗi khi manifest có mà .venv không nằm trong PATH).
   Chạy thử 16:45 (python) và 16:47 (pythonw như tác vụ): dbt PASS 64, WARN 2, ERROR 0 (12 giây); tín hiệu phiên 23/12:
   ngưỡng 0,70, 0 mã đạt (9 giây). 97 test xanh.
+- 22/12 Portfolio (phần Phiên 1):
+  - `ingest/quality.py`: 9 kiểm tra chất lượng tầng thô, mỗi kiểm tra là một câu hỏi bằng lời thường (cấu trúc, trùng,
+    độ mới, thiếu phiên VN30, giá hợp lý, vượt biên độ, khối ngoại, rổ VN30 lịch sử, lần chạy gần nhất). Kết quả ở
+    `data/quality/raw_checks.parquet` và `raw_issues.parquet` (contract v5) để dashboard đọc; chạy sau `run_all` và là asset
+    Dagster `raw_quality_checks`. Lần chạy 22/12: 7 đạt, 2 cảnh báo (MCH thiếu 5 phiên 12/2025; 471 dòng lệch nhẹ do làm
+    tròn giá điều chỉnh, 0 lỗi nặng); 1,4 giây.
+  - README viết lại cho nhà tuyển dụng: bảng "đọc trong 2 phút", sơ đồ Mermaid, lý do chọn công nghệ, kết quả backtest
+    (có thiên lệch sống sót +1,28% so với +0,29%), bảng chất lượng, cách chạy, giới hạn, thuật ngữ, tóm tắt tiếng Anh.
+    Ảnh `docs/img/demo.png` vẫn là ảnh cũ; chụp lại sau khi Phiên 2 làm xong dashboard. 105 test xanh, ruff sạch.
 
 ## Đang làm
 - Không có. Lần chạy tự động kế tiếp (lần đầu có dbt và tín hiệu): 23/12 16:00.
 
 ## Tiếp theo
+- Khi Phiên 2 báo dashboard xong: chụp lại `docs/img/demo.png` bằng trình duyệt không giao diện, cập nhật README nếu
+  tên trang hoặc đường dẫn ứng dụng đổi.
 - 23/12 sau 16:00: kiểm tra `ingest.log` có `run_all done ... dbt+signals rc=0` và bảng `signals.signals_tonight` có phiên 24/12.
 - Nếu ứng dụng Streamlit đang mở trên warehouse của thư mục main lúc 16:00, dbt có thể không ghi được (DuckDB khóa file):
   bước dbt sẽ báo lỗi trong log, chạy lại tay `python -m ingest.transform` sau khi tắt ứng dụng.
