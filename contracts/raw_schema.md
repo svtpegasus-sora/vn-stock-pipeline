@@ -3,6 +3,8 @@
 Owner: Phiên 1 (`ingest/`). Consumers: Phiên 2 (dbt), `app/`. Changes to this file are announced in
 `progress/phien-1.md` and need a new `contract_version` line below.
 
+contract_version: 4 (2026-12-22): VN30 membership history added (`raw/universe/vn30_history.parquet`);
+  `daily_prices` also holds 5 former VN30 stocks that left HOSE (FLC, HNG, HVG, ITA, ROS).
 contract_version: 3 (2026-12-22): foreign-flow snapshots added (`raw/foreign_flows/`).
 contract_version: 2 (2026-12-22): `daily_prices` may hold symbols beyond VN30; universe files added.
 contract_version: 1 (2026-12-22)
@@ -64,5 +66,26 @@ contract_version: 1 (2026-12-22)
 | source | string | no | `vietcap_board` |
 | ingested_at | timestamp (us, UTC) | no | Snapshot time |
 
+## VN30 membership history (v4)
+- `D:\Projects\Stock\data\raw\universe\vn30_history.parquet`, rebuilt by `python -m ingest.vn30_history build`
+  from public HOSE notices (saved under `data/raw/_responses/hose_news/`). One row per membership period.
+- Coverage 2014-07-28 to today; exactly 30 members on every calendar day of that range. Before 2014-07-28: unknown.
+- Use: `symbol` was in VN30 on day `d` when `valid_from <= d` and (`valid_to` is null or `d < valid_to`).
+  `valid_to` is the first day the stock was no longer a member (the effective day of the next list).
+- Effective days are the days the notices name (or, for 2014-2016 and 2024, the follow-up notice "HOSE chính thức
+  thay đổi định kỳ / áp dụng từ ..."). A list announced in mid-January applies from the date given, usually the
+  first Monday of February; do not use announcement days.
+- Not every former member has prices: all 71 do in `daily_prices/` today; HVG ends 2024-07-25, ROS 2022-08-11,
+  FLC 2024-07-25 (delisted or moved off HOSE; prices from their last market).
+
+| Column | Parquet type | Null | Meaning |
+|---|---|---|---|
+| symbol | string | no | Ticker |
+| valid_from | date32 | no | First day in VN30 |
+| valid_to | date32 | yes | First day out of VN30; null = still a member |
+| added_kind | string | no | `first list` (2014-07 list), `review` (periodic list) or `replacement` (between reviews) |
+| added_by_news / removed_by_news | int64 | yes | HOSE news id of the notice (open with `https://www.hsx.vn/tin-tuc/x/<id>`) |
+| built_at | timestamp (us, UTC) | no | When the file was built |
+
 ## Not in this contract (yet)
-- Unadjusted prices, foreign-flow history before 2026-12-22, index values, VN30 membership history.
+- Unadjusted prices, foreign-flow history before 2026-12-22, index values, membership of other indices.

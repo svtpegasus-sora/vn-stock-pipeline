@@ -53,6 +53,16 @@
   Đã chuyển file của mình ra `D:\Projects\Stock\_ban-giao-p2-tu-phien1\` (có README liệt kê file cần phiên 2 kiểm tra lại),
   không xóa, không commit gì của phiên 2. Đã bàn giao wt-p2; từ nay Phiên 1 không đụng wt-p2.
 
+- Sora đồng ý giao thêm (22/12 15:02):
+  - `pytest.ini`: `testpaths = tests backtest signals` (thư mục chưa có thì pytest bỏ qua); CI cài thêm
+    `backtest/requirements-backtest.txt` nếu có. 63 test xanh (gồm test của Phiên 2), ruff sạch. Đã gộp vào main.
+  - Lịch sử thành phần VN30: `ingest/vn30_history.py` (quét tin công khai của HOSE, tải PDF, dựng bảng), giao kèo v4,
+    `data/raw/universe/vn30_history.parquet`: 79 khoảng, 71 mã, từ 2014-07-28; mỗi ngày đúng 30 mã; hôm nay trùng VN30 của
+    Vietcap; 25 kỳ rà soát, 2 lần thay giữa kỳ (OGC → SJS 14/07/2015, DGC → BSR 13/05/2026). Đã tải giá 5 mã từng thuộc VN30
+    đã rời HOSE (FLC, HNG, HVG, ITA, ROS). Chi tiết và phần chưa xác minh: docs/data-sources.md. 72 test xanh.
+  - Sơ suất: gõ `python -m ingest.backfill --help` (lệnh không có tùy chọn này) nên đã tải lại toàn bộ 30 mã VN30
+    (90 giây, 30/30, cùng nguồn, ghi đè nguyên khối, không mất dữ liệu).
+
 ## Đang làm
 - Chờ lần chạy đầu của `VnStock_DailyIngest` (22/12 16:00).
 
@@ -62,9 +72,15 @@
 - Khi Phiên 2 xong dbt và tín hiệu (đã merge vào main): nối Dagster với dbt, chạy `dbt parse` để Dagster thấy model dbt; kiểm tra `dagster dev -m orchestration.definitions`.
 
 ## Đề xuất
-- Lịch sử thành phần VN30 (từ thông báo rà soát của HOSE) để giảm thiên lệch sống sót khi backtest.
+- Dựng lại lịch sử thành phần mỗi kỳ (chạy `scan` cho khoảng mới, `files` các tin mới, `build`) sau mỗi kỳ rà soát
+  tháng 1 và 7; chưa đưa vào lịch tự động.
 
 ## Vướng mắc
+- Báo Phiên 2 (để backtest bớt thiên lệch sống sót): dùng `data/raw/universe/vn30_history.parquet`, mã thuộc VN30 ngày d khi
+  `valid_from <= d` và (`valid_to` null hoặc `d < valid_to`). Giao kèo v4 trong `contracts/raw_schema.md`. Ví dụ DuckDB:
+  `select p.* from prices p join read_parquet('.../universe/vn30_history.parquet') h on p.symbol = h.symbol
+  and p.trade_date >= h.valid_from and (h.valid_to is null or p.trade_date < h.valid_to)`.
+  Lọc theo ngày tín hiệu (ngày D), không theo ngày bán. `daily_prices/` giờ có thêm 5 mã ngoài HOSE (FLC, HNG, HVG, ITA, ROS).
 - Báo Phiên 2: giao kèo lên v2. `daily_prices/` sẽ có ~412 mã HOSE, cần lọc theo `data/raw/universe/VN30.parquet` nếu chỉ muốn VN30.
 - Cần Phiên 2: CI chạy `dbt build --target ci` trong `dbt/` với `DBT_PROFILES_DIR=dbt`, nên `dbt/profiles.yml` cần target `ci`
   chỉ dùng seed (không đọc Parquet thật, không gọi mạng). Gói dbt ghi vào `dbt/requirements-dbt.txt` nếu muốn ghim phiên bản.

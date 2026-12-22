@@ -71,7 +71,9 @@ Hệ quả cho dự án: chỉ dùng cho nghiên cứu cá nhân, không phân p
 ## Thiên lệch sống sót
 Danh sách là rổ VN30 tại 22/12/2026, áp cho toàn bộ quá khứ. Các mã từng trong rổ nhưng đã rời rổ hoặc hủy niêm yết
 không có trong dữ liệu, và các mã mới niêm yết chỉ có lịch sử ngắn. Mọi kết quả backtest trên tập này vì thế có xu hướng
-đẹp hơn thực tế. Muốn khắc phục cần lịch sử thành phần rổ (HOSE công bố mỗi kỳ rà soát tháng 1 và tháng 7), chưa có.
+đẹp hơn thực tế. Muốn khắc phục cần lịch sử thành phần rổ (HOSE công bố mỗi kỳ rà soát tháng 1 và tháng 7).
+Đã có từ 22/12/2026: `universe/vn30_history.parquet` (mục Lịch sử thành phần VN30 bên dưới), và giá của 5 mã từng
+thuộc VN30 đã rời HOSE.
 
 ## Toàn HOSE (Việc thêm, 22/12/2026 13:45 → 14:05)
 `python -m ingest.universe VN30 HOSE` rồi `python -m ingest.backfill @HOSE --missing`: 412 mã cổ phiếu HOSE
@@ -102,3 +104,34 @@ phản hồi gốc ở `data/raw/_probe/vietcap_board/`). Mục `matchPrice` có
   (có thể gộp nhiều mã trong một lần gọi), lưu `data/raw/foreign_flows/<YYYY-MM-DD>.parquet` với cột symbol, trade_date,
   foreign_buy_volume, foreign_sell_volume, foreign_buy_value, foreign_sell_value, current_room, total_room, listed_share,
   ingested_at. Lịch sử bắt đầu từ ngày chạy đầu tiên; không lấp được quá khứ.
+
+## Lịch sử thành phần VN30 (Việc thêm, 22/12/2026 15:10 → 15:50)
+Nguồn: thông báo công khai của HOSE trên www.hsx.vn, lấy qua API JSON mà chính trang web dùng
+(`api.hsx.vn/n/api/v1/1/news`, `/news/cate`, file đính kèm ở `staticfile.hsx.vn`). Không đăng nhập. robots.txt của
+hsx.vn cho phép tất cả; trang "Điều khoản sử dụng" trả về rỗng qua API, chưa đọc được điều khoản. Cách 3 giây/lần gọi,
+User-Agent thật, mọi phản hồi lưu nén ở `data/raw/_responses/hose_news/` (danh sách tin, file đính kèm PDF).
+
+Cách làm (`python -m ingest.vn30_history scan | files <id...> | build`):
+1. Quét danh sách tin chung 2014-07 → 2022-01 theo quý (500 tin/lần gọi, 325 lần gọi) và chuyên mục
+   "Các bộ chỉ số / Tin tức" (từ 2022). Lọc theo tiêu đề: 654 tin.
+2. Tải file đính kèm của 150 tin về VN30/HOSE-Index (150 lần hỏi danh sách file, 85 PDF).
+3. Đọc PDF: trang có chữ "VN30", dãy đánh số 1..30 đầu tiên là rổ chính (sau đó là danh sách dự phòng).
+   Ngày hiệu lực lấy từ chữ trong tin ("có hiệu lực vào ngày", "Từ ... đến ..."); nếu tin không ghi thì lấy từ
+   tin đăng kèm trong 30 ngày sau ("Ngày 26/01/2015, HOSE chính thức thay đổi định kỳ ... đã công bố ngày 19/01/2015",
+   "chính thức áp dụng từ 05/08/2024"). Thay đổi giữa kỳ đọc từ tin "Loại bỏ và thay thế" (bảng chỉ số, mã loại, mã thêm, ngày hiệu lực).
+
+Kết quả: `data/raw/universe/vn30_history.parquet`, 79 khoảng thành viên, 71 mã, từ 2014-07-28.
+- 25 kỳ rà soát định kỳ (tháng 1 và 7, kỳ 2/2014 đến kỳ 2/2026) và 20 bản đăng lại danh mục (tháng 4 và 10, hoặc tin
+  đăng kèm); bản đăng lại nào cũng trùng với rổ đang chạy (dùng để kiểm tra).
+- 2 lần thay giữa kỳ: OGC → SJS (hiệu lực 14/07/2015, OGC vào diện kiểm soát); DGC → BSR (13/05/2026, DGC vào diện kiểm soát).
+- Kiểm tra: mỗi ngày từ 2014-07-28 đến nay đúng 30 mã; rổ dựng cho hôm nay trùng VN30 lấy từ Vietcap (`universe/VN30.parquet`).
+- 5 mã từng thuộc VN30 đã rời HOSE và chưa có giá: đã tải thêm (FLC, HNG, ITA từ VNDirect; HVG đến 2024-07-25 và ROS đến
+  2022-08-11 từ Vietcap vì VNDirect không còn dữ liệu). Lần chạy hằng ngày báo "up to date" cho các mã này, không lỗi.
+
+Chưa xác minh được:
+- Trước 2014-07-28 (không cần cho dữ liệu giá từ 2015).
+- Ngày hiệu lực kỳ 2/2014, 1/2015, 2/2015, 1/2016 lấy từ tin đăng kèm, không phải từ chính tin công bố danh mục.
+- Bản cập nhật tháng 10/2016 không ghi ngày hiệu lực; chỉ dùng để đối chiếu (trùng rổ đang chạy hôm đăng).
+- Nếu HOSE có thay đổi giữa kỳ mà tiêu đề tin không có "loại", "thay thế", "thay đổi thành phần" thì sẽ bị bỏ sót; các bản
+  cập nhật quý không cho thấy thay đổi nào bị sót, nhưng giữa hai bản cập nhật (khoảng 3 tháng) vẫn có thể có.
+- Đọc PDF bằng pypdf: kết quả mỗi kỳ là 30 mã khác nhau, nhưng chưa so tay với bản PDF gốc từng kỳ.
