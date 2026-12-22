@@ -1,0 +1,165 @@
+version: 2
+
+models:
+  - name: fct_daily_prices
+    description: >
+      Daily prices, one row per symbol and market session (rows off the derived calendar dropped).
+      Adjusted prices in VND, OHLC repaired in staging; quality flags carried over.
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [symbol, trade_date]
+    columns:
+      - name: symbol
+        description: Ticker.
+        tests: [not_null]
+      - name: trade_date
+        description: Session date.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_trading_calendar')
+                field: trade_date
+      - name: session_idx
+        description: Running session number in dim_trading_calendar.
+        tests: [not_null]
+      - name: open
+        description: Adjusted open, VND.
+      - name: high
+        description: Adjusted high, VND (>= max(open, close)).
+      - name: low
+        description: Adjusted low, VND (<= min(open, close)).
+      - name: close
+        description: Adjusted close, VND.
+        tests: [not_null]
+      - name: volume
+        description: Matched volume, shares.
+      - name: prev_close
+        description: Close of the symbol's previous session row.
+      - name: pct_change
+        description: close / prev_close - 1.
+      - name: missing_sessions_before
+        description: Market sessions without a row between the previous row and this one.
+      - name: is_ohlc_repaired
+        description: Source high/low did not cover open/close and were repaired.
+      - name: is_zero_volume
+        description: No matched volume this session.
+      - name: is_limit_breach
+        description: Move beyond the HOSE 7% limit plus tolerance.
+      - name: is_extreme_move
+        description: Move beyond 30%; likely bad print or adjustment gap.
+      - name: is_adjusted
+        description: Prices adjusted backward for corporate actions.
+      - name: source
+        description: API the row came from.
+      - name: ingested_at
+        description: When the downloader wrote the row (UTC).
+
+  - name: dim_trading_calendar
+    description: Market sessions derived from the data, with neighbouring sessions for T+2 settlement.
+    columns:
+      - name: trade_date
+        description: Session date.
+        tests: [unique, not_null]
+      - name: session_idx
+        description: Running number of the session, 1 = first session in the data.
+        tests: [unique, not_null]
+      - name: year
+        description: Calendar year.
+      - name: quarter
+        description: Calendar quarter (1-4).
+      - name: month
+        description: Calendar month (1-12).
+      - name: iso_weekday
+        description: 1 = Monday ... 5 = Friday.
+      - name: prev_session
+        description: Previous session date.
+      - name: next_session_1
+        description: Next session (D+1).
+      - name: next_session_2
+        description: Second next session (D+2), the first day shares bought on D can be sold (ATC).
+      - name: next_session_3
+        description: Third next session (D+3).
+      - name: n_symbols_traded
+        description: Symbols with a row on this date.
+      - name: n_symbols_listed
+        description: Symbols whose history range covers this date.
+
+  - name: dim_symbol
+    description: One row per symbol in the price data, with its history range and current universe membership.
+    columns:
+      - name: symbol
+        description: Ticker.
+        tests: [unique, not_null]
+      - name: first_date
+        description: First session with data.
+      - name: last_date
+        description: Last session with data.
+      - name: n_sessions
+        description: Sessions with a row.
+      - name: n_missing_sessions
+        description: Market sessions without a row inside first_date..last_date.
+      - name: last_close
+        description: Close on last_date, VND.
+      - name: last_source
+        description: Source of the last row.
+      - name: in_vn30
+        description: In today's VN30 list (data/raw/universe/VN30.parquet).
+        tests: [not_null]
+      - name: in_hose
+        description: In today's HOSE stock list.
+        tests: [not_null]
+      - name: universe_as_of
+        description: Date the universe lists were taken.
+
+  - name: mart_indicators
+    description: >
+      Technical indicators per symbol and session, computed over the symbol's own rows. RSI14 and ATR14 use
+      simple 14-session averages (not Wilder smoothing). ret_t2 and ret_t3 look into the future and are labels
+      for research only, never features.
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [symbol, trade_date]
+    columns:
+      - name: symbol
+        description: Ticker.
+        tests: [not_null]
+      - name: trade_date
+        description: Session date.
+        tests: [not_null]
+      - name: open
+        description: Adjusted open, VND.
+      - name: high
+        description: Adjusted high, VND.
+      - name: low
+        description: Adjusted low, VND.
+      - name: close
+        description: Adjusted close, VND.
+      - name: volume
+        description: Matched volume, shares.
+      - name: ma5
+        description: Mean close of the last 5 sessions including today (null until 5 exist).
+      - name: ma20
+        description: Mean close of the last 20 sessions including today.
+      - name: ma50
+        description: Mean close of the last 50 sessions including today.
+      - name: rsi14
+        description: RSI over 14 sessions with simple averages of gains and losses (0-100).
+        tests:
+          - expression_is_true:
+              arguments:
+                expression: "rsi14 between 0 and 100"
+      - name: atr14
+        description: Mean true range of the last 14 sessions, VND.
+      - name: atr14_pct
+        description: atr14 / close.
+      - name: vol_avg20
+        description: Mean volume of the 20 sessions BEFORE today (today excluded).
+      - name: vol_ratio20
+        description: volume / vol_avg20 (volume spike when well above 1).
+      - name: ret_t2
+        description: FUTURE. close of the 2nd next session / close - 1. Label only.
+      - name: ret_t3
+        description: FUTURE. close of the 3rd next session / close - 1. Label only.

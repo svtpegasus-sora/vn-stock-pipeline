@@ -12,14 +12,17 @@
   stg_daily_prices (sửa high/low, giữ raw_high/raw_low; cờ is_ohlc_repaired 356, is_zero_volume 68 163, is_on_calendar
   (92 dòng ngoài lịch), missing_sessions_before (729 phiên thiếu), is_limit_breach (> 7,5%), is_extreme_move (> 30%)).
   Test chung tự viết (không cần dbt deps): unique_combination_of_columns, expression_is_true. 19 test xanh cả ci và dev.
+- A2: marts.fct_daily_prices (chỉ dòng trong lịch), dim_trading_calendar (session_idx, năm/quý/tháng/thứ, phiên D+1..D+3),
+  dim_symbol (412 mã, in_vn30 30 mã), mart_indicators (MA5/20/50, RSI14 và ATR14 kiểu trung bình đơn giản, vol_ratio20 so với
+  20 phiên trước, ret_t2/ret_t3 là nhãn tương lai). Đã đối chiếu FPT với pandas: lệch 0. 41 test xanh cả ci và dev.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
 - (không có)
 
 ## Tiếp theo
-- A2: marts/fct_daily_prices (dòng trong lịch từ stg), dim_trading_calendar (năm, tháng, thứ, phiên D+1..D+3),
-  dim_symbol (ngày đầu/cuối, số phiên, in_vn30, in_hose), mart_indicators (MA5/20/50, RSI14, ATR14, vol_ratio20, ret_t2, ret_t3).
+- A3: test high >= low, giá > 0 (error); vượt biên độ 7% và khoảng trống ngày (warn); bảng marts.mart_data_quality theo mã
+  (số dòng, trùng, nến sửa, KL 0, phiên thiếu, vượt biên độ, ngoài lịch, độ trễ so với phiên cuối).
 
 ## Vướng mắc
 - (chưa có)
