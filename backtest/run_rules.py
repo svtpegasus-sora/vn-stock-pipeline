@@ -18,13 +18,21 @@ from backtest.features import add_features
 from backtest.rules import RULES, signals_from_rule
 
 REPORTS = Path(__file__).resolve().parent / "reports"
-DISCLAIMER = ("Kết quả từ dữ liệu quá khứ, không phải lời khuyên đầu tư. Danh sách mã là rổ hiện tại áp cho quá khứ "
-              "(thiên lệch sống sót), giá đã điều chỉnh, không tính trượt giá hay giới hạn thanh khoản.")
+DISCLAIMER = ("Kết quả từ dữ liệu quá khứ, không phải lời khuyên đầu tư. Giá đã điều chỉnh, không tính trượt giá hay "
+              "giới hạn thanh khoản.")
+UNIVERSE_NOTE = {
+    "VN30_PIT": "Vũ trụ: VN30 theo thời gian (chỉ tín hiệu khi mã thuộc rổ vào ngày tín hiệu, theo lịch sử rổ từ thông báo "
+                "HOSE; gồm cả mã đã rời rổ hoặc rời sàn), giảm thiên lệch sống sót.",
+    "VN30": "Vũ trụ: rổ VN30 hôm nay áp cho toàn bộ quá khứ (thiên lệch sống sót).",
+    "HOSE": "Vũ trụ: cổ phiếu HOSE còn niêm yết hôm nay và các mã từng thuộc VN30 (thiên lệch sống sót cho phần HOSE).",
+}
 
 
 def all_sessions_signals(f: pd.DataFrame) -> pd.DataFrame:
     """Benchmark: a signal for every symbol on every session (what buying blindly would give)."""
     m = f["ma20"].notna()
+    if "in_universe" in f:
+        m &= f["in_universe"].astype(bool)
     return f.loc[m, ["symbol", "trade_date"]].rename(columns={"trade_date": "signal_date"})
 
 
@@ -65,7 +73,7 @@ def fmt(df: pd.DataFrame) -> str:
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--universe", default="VN30")
+    ap.add_argument("--universe", default="VN30_PIT", choices=["VN30_PIT", "VN30", "HOSE"])
     ap.add_argument("--start", default="2016-01-01", help="first signal date (earlier data only warms up indicators)")
     a = ap.parse_args(argv)
     with connect() as con:
@@ -77,7 +85,7 @@ def main(argv=None):
     summary.to_csv(REPORTS / "rules_summary.csv", index=False)
     lines = [
         f"# Backtest luật mốc ({a.universe}, tín hiệu từ {a.start})", "",
-        f"> {DISCLAIMER}", "",
+        f"> {DISCLAIMER}", "", UNIVERSE_NOTE.get(a.universe, ""), "",
         f"Dữ liệu: {prices['symbol'].nunique()} mã, {prices['trade_date'].min():%d/%m/%Y} → {prices['trade_date'].max():%d/%m/%Y}.",
         f"Luật: tín hiệu tính tới hết phiên S, mua giá mở cửa phiên kế tiếp D, bán ATC phiên D+{params.exit_after}; "
         f"phí {params.costs.buy_fee:.2%} mỗi chiều, thuế bán {params.costs.sell_tax:.2%}; lô {params.lot_size}; "

@@ -75,26 +75,47 @@
   HGB ngưỡng lồng: bán ATC D+2 vẫn tốt nhất (CAGR 4,0% vs ≤ 2,4%). HGB p>=0,55: giữ lâu hơn, chốt lời xa, không cắt lỗ cho
   CAGR 7,9% vs 5,1% (lồng), DD tương đương; chủ yếu do giữ lâu hơn (86% thoát vì hết hạn), dễ bị thiên lệch sống sót thổi phồng.
   Cắt lỗ ATR không giúp ở cả hai nhóm. signals.tonight giữ luật bán ATC D+2, câu hold_rule và README trỏ tới atr_exits.md. 73 test xanh.
+- Đề xuất 1, phần dbt: merge main (giao kèo v4). source raw.vn30_history + seed sample_vn30_history (VNM rời, AAA vào 2026);
+  stg_universe lọc grp not null; stg_vn30_history; marts.dim_vn30_membership (79 khoảng, 71 mã, số phiên, ngày giá đầu/cuối);
+  dim_symbol.ever_in_vn30. Test: đúng 30 mã mỗi phiên (3 với seed), không chồng khoảng, thành viên có giá (warn, so từ 5/1/2015):
+  tất cả qua. dev 64 pass 2 warn cũ; ci 65 pass 1 warn; check_docs 0 thiếu.
+- Đề xuất 1, phần backtest: vũ trụ mặc định "VN30_PIT" (backtest/data.py): giá của 71 mã từng thuộc VN30 + cột in_universe
+  (thuộc rổ ngày đó). Tín hiệu, dòng huấn luyện và đặc trưng thị trường chỉ dùng dòng thuộc rổ ngày tín hiệu; nhãn và lệnh bán
+  vẫn dùng giá sau khi mã rời rổ. hose_model chấm VN30 theo thời gian; signals.tonight huấn luyện theo rổ thời gian, chấm 30 mã
+  hiện tại. `python -m backtest.refresh` chạy lại mọi báo cáo (~2 phút); mới: reports/survivorship.md (rổ hôm nay vs theo thời gian).
+  Kết quả VN30_PIT, tín hiệu 2019+ (quá khứ, không phải lời khuyên đầu tư):
+  - HGB ngưỡng lồng: 206 lệnh, thắng 55%, +0,29%/lệnh (rổ hôm nay: +1,28%), DD −18%, CAGR 0,9%.
+  - HGB p>=0,55: −0,09%/lệnh (rổ hôm nay +0,31%); logreg lồng −1,23% (rổ hôm nay +0,89%); luật tốt nhất −0,06%; mốc −0,34%.
+    Thiên lệch sống sót thổi phồng 0,1 đến 2 điểm %/lệnh.
+  - Phí: HGB p>=0,55 hòa vốn khoảng phí 0,1%/chiều.
+  - HOSE: HGB học trên HOSE (ngưỡng lồng) +1,14%/lệnh, DD −13%, CAGR 4,5% vs học trên VN30 +0,83%, DD −20%, CAGR 3,4%
+    (cùng đặc trưng thị trường HOSE): với rổ theo thời gian, HOSE nhỉnh hơn.
+  - ATR (kết luận giờ sinh từ số liệu): thoát theo ATR chọn lồng giảm DD rõ (−18% → −7%; −48% → −23%) nhưng CAGR lẫn lộn
+    (0,9% → 0,4%; −6,4% → −1,4%). Giữ lệnh lỗ thêm vẫn không giúp. signals.tonight giữ luật bán ATC D+2, sửa câu hold_rule.
+  86 test xanh; tín hiệu 22/12: không mã nào đạt p >= 0,55.
+- Đề xuất 6 (Sora chọn 22/12 16:24 "Đổi sang ngưỡng lồng"): signals.tonight mặc định `--threshold nested`: mỗi lần chạy
+  walk-forward như backtest, chọn ngưỡng trong 0,45-0,75 từ lệnh ngoài mẫu đã đóng trước ngày tín hiệu (tối thiểu 100 lệnh);
+  vẫn cho số cố định. Cột mới threshold_method (bảng cũ tự thêm cột, insert theo tên cột). Chạy 22/12: ngưỡng 0,70, 0 mã đạt.
+  README, báo cáo HTML cập nhật. Test mới: ngưỡng lồng là ứng viên hợp lệ, thêm cột vào bảng cũ.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- (không có) Xong Đề xuất 3, 2, 4 (Sora duyệt 22/12 15:17). Dừng theo quy tắc 14.
+- (không có) Xong Đề xuất 1 và 6. Dừng theo quy tắc 14, chờ Sora.
 
 ## Tiếp theo
-- Đề xuất 1: khi Phiên 1 có data/raw/universe/vn30_history.parquet và giao kèo cập nhật: thêm source + staging trong dbt,
-  lọc lệnh backtest theo thành phần rổ tại ngày tín hiệu, chạy lại các báo cáo.
-- Đề xuất 5 (lịch chạy hằng ngày) để sau, chờ Sora.
-- Chạy hằng ngày (tay): `python -m ingest.daily` → `cd dbt; dbt build` → `python -m signals.tonight` → `python -m backtest.report_html`.
+- Chờ Sora quyết các đề xuất còn lại (5, 7 ở mục Đề xuất).
+- Chạy hằng ngày (tay): `python -m ingest.daily` → `cd dbt; dbt build` → `python -m signals.tonight`; báo cáo: `python -m backtest.refresh`.
 
-## Đề xuất (2, 3, 4 đã làm; 1 chờ dữ liệu Phiên 1; 5 để sau)
+## Đề xuất (1, 2, 3, 4, 6 đã làm; 5 để sau; 7 chờ Sora)
 1. Backtest không thiên lệch sống sót: dùng snapshots.snap_universe (bắt đầu từ 22/12/2026) và thêm lịch sử rổ VN30 từ
    thông báo rà soát của HOSE (cần Phiên 1 tải và thêm vào giao kèo).
 2. Huấn luyện trên toàn HOSE (412 mã) rồi lọc VN30 khi ra tín hiệu: nhiều dữ liệu hơn, có thể ổn định AUC; cần lọc thanh khoản.
 3. Chọn ngưỡng xác suất bằng walk-forward lồng (ngưỡng chọn trên năm trước) để bỏ thiên lệch chọn ngưỡng trong báo cáo.
 4. Backtest riêng chốt lời/cắt lỗ theo ATR trong phiên chiều D+2 (hiện chỉ để tham khảo).
 5. Lịch chạy hằng ngày: sau ingest.daily chạy `dbt build` rồi `python -m signals.tonight` (có thể gắn vào Dagster của Phiên 1).
-6. Mới: cân nhắc cho signals.tonight dùng ngưỡng chọn lồng (hiện 0,75 cho HGB, rất ít tín hiệu) thay vì 0,55 cố định; và thử
-   biến thể giữ +3 phiên cho nhóm p >= 0,55 sau khi có lịch sử rổ VN30 (để loại thiên lệch sống sót). Chờ Sora quyết.
+6. Đã làm (22/12): signals.tonight dùng ngưỡng chọn lồng làm mặc định.
+7. signals.tonight học trên HOSE đủ thanh khoản (với rổ theo thời gian nhỉnh hơn học trên VN30: +1,14% vs +0,83%/lệnh, DD thấp hơn)
+   và cân nhắc thoát theo ATR (giảm sụt giảm khoảng một nửa). Chờ Sora quyết.
 
 ## Vướng mắc
 - (không có) Yêu cầu testpaths/CI cho test Phiên 2 đã được Phiên 1 xử lý (57b538d).

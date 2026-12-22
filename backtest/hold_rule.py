@@ -44,7 +44,7 @@ def compare(prices, cal, sig, stop_mults=(0.5, 1.0, 1.5)) -> pd.DataFrame:
 
 def main():
     with connect() as con:
-        prices = load_prices(con, "VN30")
+        prices = load_prices(con)
         cal = load_calendar(con)
     pred = walk_forward(make_dataset(prices), 2018)
     sig = pick_signals(pred, "p_hgb", 0.55, 3)

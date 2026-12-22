@@ -124,6 +124,45 @@ models:
         tests: [not_null]
       - name: universe_as_of
         description: Date the universe lists were taken.
+      - name: ever_in_vn30
+        description: In VN30 at any time since 2014-07-28 (dim_vn30_membership).
+        tests: [not_null]
+
+  - name: dim_vn30_membership
+    description: >
+      VN30 membership periods from public HOSE notices (contract v4), the point-in-time universe for backtests:
+      member on session d when valid_from <= d and (valid_to is null or d < valid_to). Covers 2014-07-28 on.
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [symbol, valid_from]
+      - expression_is_true:
+          name: dim_vn30_membership_valid_to_after_from
+          arguments:
+            expression: "valid_to is null or valid_to > valid_from"
+    columns:
+      - name: symbol
+        description: Ticker.
+        tests: [not_null]
+      - name: valid_from
+        description: First day in VN30.
+        tests: [not_null]
+      - name: valid_to
+        description: First day no longer in VN30; null while still a member.
+      - name: is_current
+        description: Still a member (valid_to is null).
+      - name: added_kind
+        description: "'first list', 'review' or 'replacement'."
+      - name: added_by_news
+        description: HOSE news id of the notice that added the symbol.
+      - name: removed_by_news
+        description: HOSE news id of the notice that removed it.
+      - name: n_sessions
+        description: Market sessions inside the period.
+      - name: first_price_date
+        description: First session with prices for the symbol (any period).
+      - name: last_price_date
+        description: Last session with prices for the symbol.
 
   - name: mart_indicators
     description: >

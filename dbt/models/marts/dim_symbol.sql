@@ -23,6 +23,8 @@ select
     p.*,
     coalesce(u.in_vn30, false) as in_vn30,
     coalesce(u.in_hose, false) as in_hose,
-    u.universe_as_of
+    u.universe_as_of,
+    h.symbol is not null       as ever_in_vn30
 from p
 left join u using (symbol)
+left join (select distinct symbol from {{ ref('stg_vn30_history') }}) h using (symbol)

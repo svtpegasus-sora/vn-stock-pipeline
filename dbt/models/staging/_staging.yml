@@ -126,3 +126,21 @@ models:
           listing (20% limit), periods on HNX/UPCoM, and adjustment gaps.
       - name: is_extreme_move
         description: True when |pct_change| > 30%, beyond any HOSE limit; likely a bad print or adjustment gap.
+
+  - name: stg_vn30_history
+    description: VN30 membership periods (contract v4), typed. One row per period.
+    columns:
+      - name: symbol
+        description: Ticker.
+        tests: [not_null]
+      - name: valid_from
+        description: First day in VN30.
+        tests: [not_null]
+      - name: valid_to
+        description: First day out of VN30; null while still a member.
+      - name: added_kind
+        description: "'first list', 'review' or 'replacement'."
+      - name: added_by_news
+        description: HOSE news id of the adding notice.
+      - name: removed_by_news
+        description: HOSE news id of the removing notice.

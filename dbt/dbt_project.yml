@@ -52,3 +52,12 @@ seeds:
         symbol: varchar
         grp: varchar
         as_of: date
+    sample_vn30_history:
+      +column_types:
+        symbol: varchar
+        valid_from: date
+        valid_to: date
+        added_kind: varchar
+        added_by_news: bigint
+        removed_by_news: bigint
+        built_at: timestamptz

@@ -61,7 +61,7 @@ def main(argv=None):
     from backtest.run_rules import DISCLAIMER, by_year, fmt
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("--universe", default="VN30")
+    ap.add_argument("--universe", default="VN30_PIT", choices=["VN30_PIT", "VN30", "HOSE"])
     ap.add_argument("--first-test-year", type=int, default=2018)
     a = ap.parse_args(argv)
     with connect() as con:
