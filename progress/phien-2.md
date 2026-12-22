@@ -49,14 +49,17 @@
   build tới 31/3/2026 rồi incremental = full refresh (1198 dòng). Dev: lần chạy lại thêm 0 dòng; 1 061 764 dòng.
 - Việc thêm 2: snapshot snapshots.snap_universe (check trên symbol+grp, hard_deletes invalidate): lưu lịch sử thành phần
   VN30/HOSE từ lần chạy đầu (22/12/2026: 30 + 412 dòng); chạy lại không tạo trùng. check_docs kiểm cả snapshot: 0 thiếu.
+- Việc thêm 3: `python -m backtest.sensitivity` → reports/fee_sensitivity.md. HGB p>=0,55 top3: +0,39%/lệnh khi phí 0,
+  +0,27% ở 0,15%, ~0 ở 0,25%, âm ở 0,35%; luật ma5_over_ma20_trend hết lãi từ phí 0,15%. Hòa vốn của mô hình ≈ phí 0,25%/chiều.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
 - (không có)
 
 ## Tiếp theo
-- Việc thêm 3: độ nhạy theo phí: backtest/sensitivity.py chạy HGB p>=0,55 top3 và luật ma5_over_ma20_trend với phí mỗi chiều
-  0; 0,1; 0,15; 0,25; 0,35% (thuế 0,1%), nhãn huấn luyện theo đúng phí đó; báo cáo reports/fee_sensitivity.md.
+- Việc thêm 4 (so sánh nhiều chiến lược): đã có trong model_summary (6 cấu hình mô hình, 3 luật, mốc) và fee_sensitivity;
+  thêm backtest/compare.py gom mọi chiến lược thành một bảng + đường vốn theo năm (csv) để dùng cho báo cáo HTML.
+- Việc thêm 5: backtest/report_html.py → backtest/reports/index.html (bảng + biểu đồ SVG tự vẽ, không thư viện ngoài).
 
 ## Vướng mắc
 - Cần Phiên 1 (pytest.ini thuộc Phiên 1): thêm `backtest signals` vào `testpaths` để CI chạy test của Phiên 2
