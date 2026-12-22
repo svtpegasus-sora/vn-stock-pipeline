@@ -1,0 +1,32 @@
+version: 2
+
+snapshots:
+  - name: snap_universe
+    relation: ref('stg_universe')
+    description: >
+      Membership history of the universe lists (VN30, HOSE), one row per period a symbol was in a group.
+      Starts from the first `dbt snapshot` / `dbt build` (no past history). A symbol leaving a list gets
+      dbt_valid_to; coming back opens a new row. Use it to reduce survivorship bias in later backtests.
+    config:
+      schema: snapshots
+      unique_key: [symbol, grp]
+      strategy: check
+      check_cols: [symbol, grp]
+      hard_deletes: invalidate
+    columns:
+      - name: symbol
+        description: Ticker.
+        tests: [not_null]
+      - name: grp
+        description: Group name (VN30, HOSE).
+        tests: [not_null]
+      - name: as_of
+        description: Date the list was taken when this membership was first seen.
+      - name: dbt_scd_id
+        description: Surrogate key of this version (dbt).
+      - name: dbt_updated_at
+        description: When dbt recorded this version.
+      - name: dbt_valid_from
+        description: Start of the membership period (time of the snapshot run that first saw it).
+      - name: dbt_valid_to
+        description: End of the period (snapshot run that no longer saw it); null while still a member.

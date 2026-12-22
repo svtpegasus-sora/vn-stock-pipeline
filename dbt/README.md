@@ -26,6 +26,7 @@ Threads: 4. Packages: none (generic tests in `macros/tests`), so `dbt deps` need
 | marts | dim_symbol | symbol | history range, in_vn30, in_hose |
 | marts | mart_indicators | symbol, session | MA5/20/50, RSI14, ATR14 (simple averages), vol_ratio20, ret_t2/ret_t3 (future labels) |
 | marts | mart_data_quality | symbol (+ `_ALL_`) | counts of every quality flag |
+| snapshots | snap_universe | symbol, grp, period | VN30/HOSE membership history from the first run on (`dbt snapshot`) |
 | signals | signals_daily, signals_tonight | | written by `python -m signals.tonight`, not by dbt |
 
 ## Data quirks handled in staging (docs/data-sources.md)

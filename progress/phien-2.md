@@ -47,14 +47,16 @@
 - Việc thêm 1: fct_daily_prices incremental (delete+insert theo symbol, trade_date; mỗi mã lấy dòng sau phiên cuối đã nạp
   hoặc có ingested_at mới hơn, nên bắt được cả lúc tải lại toàn bộ lịch sử). dbt/scripts/check_incremental.py (seed, DuckDB tạm):
   build tới 31/3/2026 rồi incremental = full refresh (1198 dòng). Dev: lần chạy lại thêm 0 dòng; 1 061 764 dòng.
+- Việc thêm 2: snapshot snapshots.snap_universe (check trên symbol+grp, hard_deletes invalidate): lưu lịch sử thành phần
+  VN30/HOSE từ lần chạy đầu (22/12/2026: 30 + 412 dòng); chạy lại không tạo trùng. check_docs kiểm cả snapshot: 0 thiếu.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
 - (không có)
 
 ## Tiếp theo
-- Việc thêm 2: snapshot dbt `snap_universe` (strategy check trên grp membership, khóa symbol||grp) để lưu lịch sử
-  thành phần VN30/HOSE mỗi lần chạy; mô tả cột; chạy `dbt snapshot` (ci và dev).
+- Việc thêm 3: độ nhạy theo phí: backtest/sensitivity.py chạy HGB p>=0,55 top3 và luật ma5_over_ma20_trend với phí mỗi chiều
+  0; 0,1; 0,15; 0,25; 0,35% (thuế 0,1%), nhãn huấn luyện theo đúng phí đó; báo cáo reports/fee_sensitivity.md.
 
 ## Vướng mắc
 - Cần Phiên 1 (pytest.ini thuộc Phiên 1): thêm `backtest signals` vào `testpaths` để CI chạy test của Phiên 2

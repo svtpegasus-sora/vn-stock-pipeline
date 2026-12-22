@@ -18,7 +18,7 @@ def main() -> int:
     missing = []
     for uid, entry in {**catalog["nodes"], **catalog["sources"]}.items():
         node = nodes.get(uid)
-        if node is None or node["resource_type"] not in ("model", "seed", "source"):
+        if node is None or node["resource_type"] not in ("model", "seed", "source", "snapshot"):
             continue
         if not node.get("description"):
             missing.append(f"{uid}: (no table description)")
