@@ -16,9 +16,9 @@ chất lượng, biến đổi bằng dbt trên DuckDB, chạy backtest và đư
 |---|---|
 | **Làm gì** | Mỗi ngày giao dịch, lúc 16:00: tải giá của 417 mã và số liệu mua/bán của nhà đầu tư nước ngoài, dựng lại kho dữ liệu, chấm điểm các mã VN30 cho phiên mai, rồi tự kiểm tra chất lượng dữ liệu. Không cần ai bấm nút. |
 | **Dữ liệu** | 1,07 triệu dòng giá ngày (2015 → nay): 412 mã HOSE + 5 mã từng thuộc VN30 đã rời sàn; lịch sử thành phần rổ VN30 từ 2014, dựng lại từ thông báo công khai của HOSE. |
-| **Công nghệ** | Python, Parquet, DuckDB, dbt, Dagster, Windows Task Scheduler, scikit-learn, Streamlit, pytest, GitHub Actions. |
-| **Kiểm soát chất lượng** | 117 test tự động (không cần mạng), 51 dbt tests, 9 kiểm tra chất lượng dữ liệu sau mỗi lần nạp, giao kèo dữ liệu (data contract) có số phiên bản. |
-| **Dashboard** | 5 trang cho người không rành chứng khoán: mỗi trang một câu kết luận, một biểu đồ, giải thích thuật ngữ ngay tại chỗ ([xem](#dashboard)). |
+| **Công nghệ** | Python, Parquet, DuckDB, dbt, Dagster, Windows Task Scheduler, scikit-learn, Streamlit, FastAPI, pytest, GitHub Actions. |
+| **Kiểm soát chất lượng** | 133 test tự động (không cần mạng), 51 dbt tests, 9 kiểm tra chất lượng dữ liệu sau mỗi lần nạp, giao kèo dữ liệu (data contract) có số phiên bản. |
+| **Dashboard và API** | Dashboard 5 trang cho người không rành chứng khoán: mỗi trang một câu kết luận, một biểu đồ, giải thích thuật ngữ ngay tại chỗ ([xem](#dashboard)). API chỉ đọc 14 endpoint, có Swagger ([xem](#api)). |
 | **Bài học đáng giá nhất** | Dùng rổ VN30 *hôm nay* để backtest cho *quá khứ* làm kết quả đẹp hơn thực tế hơn 4 lần (+1,28% so với +0,29% mỗi lệnh). Phải dựng lại rổ theo từng thời điểm mới đo đúng ([chi tiết](#kết-quả)). |
 
 ## Bài toán
@@ -59,17 +59,21 @@ flowchart LR
     end
 
     Q["Kiểm tra chất lượng<br/>9 câu hỏi"]
+    EX["Bản trích nhỏ<br/>warehouse/dashboard/*.parquet"]
     UI["Dashboard<br/>Streamlit"]
+    API["API chỉ đọc<br/>FastAPI + Swagger"]
     ORC["Task Scheduler 16:00 (chạy thật)<br/>Dagster (đồ thị asset)"]
 
     A1 & A2 & A3 --> I1 --> I2
     I2 --> L1 & L2 & L3
     L1 & L3 --> D1 --> D2
     L1 & L2 & L3 --> Q
-    D1 & D2 & Q --> UI
+    D1 & D2 & L2 --> EX
+    EX --> UI & API
     ORC -.-> ING
     ORC -.-> WH
     ORC -.-> Q
+    ORC -.-> EX
 ```
 
 | Thành phần | Công nghệ | Vì sao chọn |
@@ -79,7 +83,8 @@ flowchart LR
 | Biến đổi | dbt + DuckDB | SQL có version, test và tài liệu đi kèm; DuckDB chạy ngay trong máy, không cần server, build toàn bộ khoảng 10 giây. |
 | Điều phối | Task Scheduler + Dagster | Task Scheduler có sẵn trên Windows, nhẹ, chạy thật mỗi ngày; Dagster cho đồ thị phụ thuộc và lịch sử chạy khi cần xem. |
 | Mô hình | scikit-learn (HistGradientBoosting) | Walk-forward theo năm, không "nhìn trước tương lai" (có test riêng cho việc này). |
-| Hiển thị | Streamlit | Viết bằng Python, đọc kho ở chế độ read-only. |
+| Hiển thị | Streamlit | Viết bằng Python; đọc bản trích Parquet nhỏ, không bao giờ mở kho DuckDB nên không chặn lượt build 16:00. |
+| API | FastAPI + Pydantic | Tài liệu Swagger tự sinh từ code, kiểu dữ liệu kiểm tra sẵn; đọc cùng bản trích với dashboard. |
 | Chất lượng | pytest, dbt tests, `ingest/quality.py`, GitHub Actions | Test không gọi mạng; CI dùng dữ liệu mẫu (seed), không bao giờ đụng dữ liệu thật. |
 
 Chi tiết thiết kế: [docs/architecture.md](docs/architecture.md). Đánh giá nguồn dữ liệu: [docs/data-sources.md](docs/data-sources.md).
@@ -149,6 +154,33 @@ giờ mở kho DuckDB ([app/README.md](app/README.md)).
 | Tín hiệu hôm nay | Tối nay mô hình chọn mã nào; nếu không chọn thì vì sao | [ảnh](docs/img/dashboard-signals.png) |
 | Dữ liệu đến từ đâu? | Dữ liệu đi qua những bước nào, mới tới đâu, đã phát hiện và xử lý gì | [ảnh](docs/img/dashboard-data.png) |
 
+### API
+
+API chỉ đọc (14 endpoint GET) trên cùng dữ liệu với dashboard: giá từng mã, rổ VN30 vào một ngày bất kỳ, tổng quan
+thị trường, tín hiệu, kết quả backtest, độ mới và chất lượng dữ liệu. Có chia trang, giới hạn 60 lượt/phút mỗi máy, lỗi
+luôn cùng một dạng `{"error": {"code", "message", "details"}}`. Chỉ chạy trong máy, chưa triển khai lên mạng
+([api/README.md](api/README.md)).
+
+```powershell
+uvicorn api.main:app --port 8000     # tài liệu Swagger: http://localhost:8000/docs
+```
+
+```bash
+curl "http://localhost:8000/health"
+# {"status":"ok","last_session":"2026-12-22","exported_at":"2026-12-22T10:31:47.150049Z"}
+
+curl "http://localhost:8000/v1/prices/FPT?page_size=1"
+# {"items":[{"trade_date":"2026-12-22","open":47050.0,"high":48100.0,"low":47000.0,"close":47800.0,"volume":6344800,
+#   "pct_change":0.0159,"ma20":46735.65,"ma50":49578.48,"rsi14":66.27,...}],"page":1,"page_size":1,"total":2986,...}
+
+curl "http://localhost:8000/v1/vn30?date=2015-07-14"     # 30 mã của rổ VN30 vào đúng ngày đó
+curl "http://localhost:8000/v1/backtest"                 # các cấu hình đã thử và cấu hình đang dùng
+curl "http://localhost:8000/v1/prices/XYZ"
+# {"error":{"code":"symbol_not_found","message":"Không có mã XYZ trong dữ liệu HOSE.","details":{"symbol":"XYZ"}}}
+```
+
+![Swagger của API: các nhóm Hệ thống, Cổ phiếu, Thị trường, Tín hiệu, Backtest, Chất lượng dữ liệu](docs/img/api-swagger.png)
+
 ## Chạy thử (Windows, Python 3.12)
 
 ```powershell
@@ -163,8 +195,9 @@ python -m ingest.backfill @HOSE      # lịch sử toàn sàn từ 2015 (khoản
 python -m ingest.run_all             # việc hằng ngày: giá → khối ngoại → dbt build → tín hiệu → dữ liệu dashboard → kiểm tra chất lượng
 python -m ingest.quality             # chỉ kiểm tra chất lượng
 streamlit run app/streamlit_app.py   # dashboard
+uvicorn api.main:app --port 8000     # API, Swagger ở http://localhost:8000/docs
 
-pytest                               # 117 test, không cần mạng
+pytest                               # 133 test, không cần mạng
 ruff check .
 ```
 
@@ -208,6 +241,7 @@ dbt/            dự án dbt-duckdb: staging → marts, tests
 backtest/       backtest, mô hình, báo cáo (backtest/reports/)
 signals/        bảng tín hiệu tối nay
 app/            dashboard Streamlit
+api/            API chỉ đọc (FastAPI)
 docs/           kiến trúc, nguồn dữ liệu, kế hoạch
 tests/          pytest, không cần mạng
 progress/       nhật ký hai luồng công việc song song (tiếng Việt)
@@ -223,8 +257,9 @@ Every trading day at 16:00 it ingests daily prices for 417 HOSE stocks and forei
 rate limits, every raw response stored for replay), lands them as Parquet under a versioned data contract, rebuilds a
 DuckDB warehouse with dbt (51 tests), scores tomorrow's VN30 candidates with a walk-forward HistGradientBoosting model,
 runs nine plain-language data-quality checks, and refreshes a five-page Streamlit dashboard written for readers who do
-not follow stocks. Windows Task Scheduler runs
-it in production, with a Dagster asset graph alongside; 117 pytest tests run offline in GitHub Actions.
+not follow stocks, plus a read-only FastAPI service (14 GET endpoints, Swagger docs, paging, rate limit) over the same
+data. Windows Task Scheduler runs
+it in production, with a Dagster asset graph alongside; 133 pytest tests run offline in GitHub Actions.
 
 A point-in-time VN30 membership history, rebuilt from public HOSE notices back to 2014, shows how much survivorship bias
 flatters a backtest: a model trained on VN30 only earns +1.28% per trade on today's index members but only +0.29% on

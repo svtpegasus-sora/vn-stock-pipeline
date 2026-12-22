@@ -106,6 +106,15 @@
 - 22/12 Đẩy lên GitHub (Sora tạo repo trống công khai svtpegasus-sora/vn-stock-pipeline và nhắn "Đã tạo repo"): remote
   `origin`, đẩy nhánh `main` (305c829). CI lần đầu trên GitHub Actions: xanh. Chỉ đẩy `main`; p1-data, p2-dbt ở máy.
   Commit này (ghi nhật ký) chưa đẩy: lần đẩy sau cần Sora đồng ý.
+- 23/12 Nối API của Phiên 2 (api/, main 216f444; Sora chọn "Làm API chứng khoán"):
+  - CI: test API đã chạy sẵn (pytest.ini có `api`, requirements có fastapi/uvicorn/httpx); thêm bước khói: bật uvicorn,
+    gọi /health, /docs, kiểm tra openapi.json có ≥ 10 đường dẫn (thử trong máy không có bản trích: no_data, 14 đường dẫn).
+  - README: mục API (cách chạy, ví dụ curl lấy từ API thật, lỗi mẫu), ảnh Swagger `docs/img/api-swagger.png` (Edge không
+    giao diện, cổng 8010, đã tắt), sơ đồ Mermaid thêm "Bản trích nhỏ" → Dashboard và API, bảng công nghệ thêm FastAPI,
+    lệnh `uvicorn api.main:app --port 8000` cạnh lệnh dashboard, tóm tắt tiếng Anh. 133 test (132 đạt, 1 bỏ qua).
+  - Cổng 8000 trên máy đang có một tiến trình khác giữ (có lẽ của Phiên 2): không đụng tới.
+  - Góp ý cho Phiên 2: /v1/signals/latest khi 0 mã vẫn trả `hold_rule` có giá mua/chốt lời/cắt lỗ (144 154, 141 121,
+    131 586) mà không nói của mã nào; `model` ghi `hgb_vn30_t2` trong khi cấu hình đang dùng là "B: HOSE".
 
 ## Đang làm
 - Không có. Lần chạy tự động kế tiếp (lần đầu có dbt và tín hiệu): 23/12 16:00.
