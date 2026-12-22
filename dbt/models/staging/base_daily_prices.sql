@@ -13,6 +13,10 @@ with raw as (
         cast(ingested_at as timestamptz)      as ingested_at
     from {{ raw_relation('daily_prices') }}
     where symbol is not null and trade_date is not null
+    {%- if var('raw_max_date', none) %}
+      -- testing only: pretend later rows do not exist yet (scripts/check_incremental.py)
+      and cast(trade_date as date) <= date '{{ var("raw_max_date") }}'
+    {%- endif %}
 )
 select
     *,
