@@ -27,14 +27,19 @@
   backtest/data.py (đọc warehouse read_only, lọc VN30/HOSE), backtest/rules.py (3 luật). test_no_lookahead: xáo trộn dữ liệu
   sau ngày X không đổi đặc trưng/tín hiệu/lệnh tới X; cắt dữ liệu cho cùng kết quả; vào lệnh đúng phiên sau, bán >= D+2;
   nhãn khớp lợi nhuận engine. 17 test xanh.
+- B2: `python -m backtest.run_rules` (VN30, tín hiệu từ 2016) → backtest/reports/rules_summary.md/.csv. Kết quả (quá khứ,
+  không phải lời khuyên đầu tư): ma20_breakout_volume 874 lệnh, thắng 42%, TB −0,28%/lệnh sau phí, DD −58%;
+  rsi_oversold_rebound 291 lệnh, 41%, −0,15%; ma5_over_ma20_trend 725 lệnh, 48%, +0,11%, DD −22%; mua mọi phiên −0,24%.
+  Phí + thuế ~0,4% khứ hồi ăn gần hết lợi nhuận gộp. backtest/requirements-backtest.txt (scikit-learn, tabulate). 18 test xanh.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
 - (không có)
 
 ## Tiếp theo
-- B2: backtest/run_rules.py: chạy 3 luật trên VN30 (warehouse dev), in bảng tỉ lệ thắng, lợi nhuận TB sau phí, sụt giảm lớn nhất,
-  lưu backtest/reports/rules_summary.md (+ csv). Ghi rõ: kết quả quá khứ, không phải lời khuyên đầu tư; thiên lệch sống sót.
+- B3: backtest/model.py: LogisticRegression (chuẩn hoá) và HistGradientBoosting (n_jobs/OMP 4 luồng) đoán P(fwd_net_return > 0);
+  walk-forward theo năm (train các năm trước, bỏ dòng có label_date >= ngày đầu năm test), tín hiệu khi p >= ngưỡng;
+  so với luật mốc qua engine; báo cáo backtest/reports/model_summary.md. Test walk-forward không rò rỉ.
 
 ## Vướng mắc
 - Cần Phiên 1 (pytest.ini thuộc Phiên 1): thêm `backtest signals` vào `testpaths` để CI chạy test của Phiên 2
