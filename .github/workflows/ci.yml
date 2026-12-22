@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # never touch real data in CI: everything points at an empty folder in the checkout
+      VN_STOCK_DATA: ${{ github.workspace }}/.ci/data
+      VN_STOCK_WAREHOUSE: ${{ github.workspace }}/.ci/warehouse/ci.duckdb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Lint
+        run: ruff check .
+      - name: Tests (no network)
+        run: pytest -q
+      # dbt project is owned by Phiên 2 (dbt/). It must build from seeds only (target "ci"), no network, no raw Parquet.
+      - name: dbt build on DuckDB with seeds
+        if: hashFiles('dbt/dbt_project.yml') != ''
+        working-directory: dbt
+        env:
+          DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+        run: |
+          if [ -f requirements-dbt.txt ]; then pip install -r requirements-dbt.txt; else pip install "dbt-duckdb==1.*"; fi
+          dbt deps
+          dbt build --target ci
