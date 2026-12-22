@@ -1,0 +1,21 @@
+# Optional: PostgreSQL 16 as an alternative warehouse to DuckDB. Written, not run (the project uses no Docker).
+#   docker compose --env-file docs/postgres/.env -f docs/postgres/docker-compose.yml up -d
+services:
+  postgres:
+    image: postgres:16
+    container_name: vn-stock-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vnstock}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-vnstock}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"   # local only
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

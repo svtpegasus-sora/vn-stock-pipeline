@@ -1,0 +1,15 @@
+# dbt-postgres profile, to merge into dbt/profiles.yml (owned by the transformation workstream).
+# Profile name must match `profile:` in dbt/dbt_project.yml; "vn_stock" is a placeholder.
+# Needs:  pip install "dbt-postgres==1.*"   and the raw table loaded first (see README.md in this folder).
+vn_stock:
+  target: postgres
+  outputs:
+    postgres:
+      type: postgres
+      host: "{{ env_var('POSTGRES_HOST', 'localhost') }}"
+      port: "{{ env_var('POSTGRES_PORT', '5432') | int }}"
+      user: "{{ env_var('POSTGRES_USER', 'vnstock') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'vnstock') }}"
+      schema: analytics
+      threads: 4
