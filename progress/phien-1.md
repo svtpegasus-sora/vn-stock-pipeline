@@ -19,14 +19,18 @@
   31 test xanh; chạy thử bằng Streamlit AppTest: không lỗi, FPT và TCX hiện đúng, trang tín hiệu báo chưa có bảng.
   Chạy: `streamlit run app/streamlit_app.py`.
 
+- M4: `.github/workflows/ci.yml` (Python 3.12, ruff, pytest với thư mục dữ liệu trống; dbt build target `ci` chỉ khi có `dbt/dbt_project.yml`).
+  requirements ghim đúng phiên bản; đã thử cài vào venv mới: 31 test xanh, ruff sạch.
+
 ## Đang làm
-- M4: CI.
+- M5: README và docs/architecture.md.
 
 ## Tiếp theo
-- M4: `.github/workflows/ci.yml`: Python 3.12, cài requirements + requirements-dev, `ruff check .`, `pytest`; bước dbt build
-  trên DuckDB với seed chỉ chạy khi thư mục `dbt/` có (Phiên 2 sở hữu dbt/); không gọi mạng. Kiểm tra cú pháp YAML bằng Python.
+- M5: README.md tiếng Anh (bài toán, kiến trúc, cách chạy, giới hạn; chỗ cho ảnh demo), docs/architecture.md có sơ đồ mermaid.
 
 ## Vướng mắc
+- Cần Phiên 2: CI chạy `dbt build --target ci` trong `dbt/` với `DBT_PROFILES_DIR=dbt`, nên `dbt/profiles.yml` cần target `ci`
+  chỉ dùng seed (không đọc Parquet thật, không gọi mạng). Gói dbt ghi vào `dbt/requirements-dbt.txt` nếu muốn ghim phiên bản.
 - Cần Phiên 2: tên bảng giá ở mart (app ưu tiên `fct_daily_price`) và tên bảng tín hiệu trong `signals/README.md`
   (app đang chờ `signals_tonight`, đổi được bằng biến môi trường `VN_STOCK_SIGNALS_TABLE`). Bảng tín hiệu nên có ít nhất `symbol`.
 - `python` mặc định trên máy là 3.14 (ngoài khoảng 3.10 đến 3.12). Đã có sẵn 3.12.10 qua `py -3.12`; dùng bản này cho `.venv`, không cài gì thêm. Sora muốn dùng bản khác thì báo.
