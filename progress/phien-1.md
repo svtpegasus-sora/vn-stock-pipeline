@@ -36,6 +36,9 @@
 - Việc thêm 3: thăm dò khối ngoại. Bảng giá Vietcap có mua/bán khối ngoại và room, nhưng chỉ của phiên hiện tại; không có lịch sử.
   Ghi ở docs/data-sources.md (mục Khối ngoại) kèm đề xuất chụp hằng ngày.
 
+- Ảnh demo (Sora cho phép chụp bằng trình duyệt không giao diện): `docs/img/demo.png` (FPT, 2 năm), chụp bằng `app/screenshot.py`
+  qua Edge có sẵn (Playwright, không tải trình duyệt). Đã xem lại ảnh: đủ chỉ số và 3 biểu đồ. README đã gắn ảnh.
+
 ## Đang làm
 - (không có) Đã xong M0 đến M5 và các Việc thêm làm được mà không cần Sora quyết. Dừng theo quy tắc 14.
 
@@ -47,13 +50,10 @@
 1. Khối ngoại: chụp bảng giá hằng ngày (chi tiết ở docs/data-sources.md), thêm vào giao kèo v3.
 2. Lịch chạy: một tác vụ Task Scheduler gọi `ingest.daily` lúc 15:30 các ngày thường (cần Sora cho phép tạo tác vụ trên Windows).
 3. Dagster (Việc thêm 4): bọc backfill/daily/dbt thành asset; thêm phụ thuộc khá lớn (dagster, dagster-webserver, dagster-dbt).
-4. Ảnh demo cho README (xem Vướng mắc).
 5. Lịch sử thành phần VN30 (từ thông báo rà soát của HOSE) để giảm thiên lệch sống sót khi backtest.
 
 ## Vướng mắc
 - Báo Phiên 2: giao kèo lên v2. `daily_prices/` sẽ có ~412 mã HOSE, cần lọc theo `data/raw/universe/VN30.parquet` nếu chỉ muốn VN30.
-- Ảnh demo cho README: quy tắc không cho mở ảnh trên máy, nên mình không tự chụp rồi kiểm tra được. Sora chụp màn hình
-  `streamlit run app/streamlit_app.py` và lưu vào `docs/img/demo.png`, hoặc cho phép mình chụp bằng trình duyệt không giao diện.
 - Cần Phiên 2: CI chạy `dbt build --target ci` trong `dbt/` với `DBT_PROFILES_DIR=dbt`, nên `dbt/profiles.yml` cần target `ci`
   chỉ dùng seed (không đọc Parquet thật, không gọi mạng). Gói dbt ghi vào `dbt/requirements-dbt.txt` nếu muốn ghim phiên bản.
 - Cần Phiên 2: tên bảng giá ở mart (app ưu tiên `fct_daily_price`) và tên bảng tín hiệu trong `signals/README.md`

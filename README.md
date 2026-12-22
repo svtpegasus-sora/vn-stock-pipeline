@@ -60,7 +60,9 @@ Logs go to `<VN_STOCK_DATA>\logs\ingest.log`. Exit code is 1 if any symbol faile
 
 ## Demo
 
-_Screenshot to be added: price chart with SMA20/SMA50, volume and RSI14 for one symbol, and the signals page._
+![FPT: adjusted close with SMA20/SMA50, volume and RSI14](docs/img/demo.png)
+
+Retake with `python -m app.screenshot` while the app runs (uses the installed Edge or Chrome).
 
 ## Data as of 22 Dec 2026
 
