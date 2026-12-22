@@ -59,6 +59,7 @@ JS = r"""
 const D = JSON.parse(document.getElementById('eqdata').textContent);
 const W=1000,H=380,m={l:48,r:150,t:12,b:28};
 const svgNS='http://www.w3.org/2000/svg';
+const NF2={minimumFractionDigits:2,maximumFractionDigits:2},NF3={minimumFractionDigits:3,maximumFractionDigits:3};
 const el=(n,a)=>{const e=document.createElementNS(svgNS,n);for(const k in a)e.setAttribute(k,a[k]);return e;};
 const xs=D.dates.map(d=>Date.parse(d));
 const x0=xs[0],x1=xs[xs.length-1];
@@ -84,7 +85,7 @@ D.series.forEach((s,i)=>{
 ends.sort((a,b)=>a.y-b.y);for(let k=1;k<ends.length;k++)if(ends[k].y-ends[k-1].y<14)ends[k].y=ends[k-1].y+14;
 ends.forEach(e=>{svg.appendChild(el('circle',{cx:e.x,cy:e.y,r:4,fill:`var(--series-${e.i+1})`,stroke:'var(--surface-1)','stroke-width':2}));
   const t=el('text',{x:e.x+8,y:e.y+4,fill:'var(--text-primary)','font-size':12});
-  t.textContent=e.name+' '+e.v.toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2});svg.appendChild(t);});
+  t.textContent=e.name+' '+e.v.toLocaleString('vi-VN',NF2);svg.appendChild(t);});
 const ch=el('line',{y1:m.t,y2:H-m.b,stroke:'var(--text-secondary)','stroke-width':1,visibility:'hidden'});svg.appendChild(ch);
 const hit=el('rect',{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:'transparent'});svg.appendChild(hit);
 const box=document.getElementById('chart');box.appendChild(svg);
@@ -97,7 +98,8 @@ function show(ev){
   tip.replaceChildren();const h=document.createElement('div');h.textContent=new Date(xs[j]).toLocaleDateString('vi-VN');tip.appendChild(h);
   D.series.forEach((s,i)=>{if(s.values[j]==null)return;const row=document.createElement('div');row.className='row';
     const k=document.createElement('span');k.className='key';k.style.background=`var(--series-${i+1})`;
-    const n=document.createElement('span');n.textContent=s.name;const b=document.createElement('b');b.textContent=s.values[j].toLocaleString('vi-VN',{minimumFractionDigits:3,maximumFractionDigits:3});
+    const n=document.createElement('span');n.textContent=s.name;
+    const b=document.createElement('b');b.textContent=s.values[j].toLocaleString('vi-VN',NF3);
     row.append(k,n,b);tip.appendChild(row);});
   tip.style.display='block';const bx=box.getBoundingClientRect();let left=ev.clientX-bx.left+14;
   if(left+tip.offsetWidth>bx.width)left=ev.clientX-bx.left-tip.offsetWidth-14;tip.style.left=left+'px';tip.style.top=(ev.clientY-bx.top+10)+'px';
