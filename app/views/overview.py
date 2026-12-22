@@ -55,21 +55,19 @@ def render() -> None:
     lo, hi = min(mv["change"].min(), 0), max(mv["change"].max(), 0)
     pad = 0.22 * (hi - lo or 0.01)  # room for the value labels at the bar ends
     xs = alt.Scale(domain=[lo - (pad if lo < 0 else 0), hi + (pad if hi > 0 else 0)], nice=False)
-    bars = alt.Chart(mv).mark_bar(cornerRadiusEnd=4, height=13).encode(
-        y=alt.Y("symbol:N", sort=alt.EncodingSortField("change", order="descending"), title=None),
-        x=alt.X("change:Q", title=None, axis=alt.Axis(format="+.0%"), scale=xs),
+    ysort = alt.EncodingSortField("change", order="descending")
+    base = alt.Chart(mv).encode(y=alt.Y("symbol:N", sort=ysort, title=None),
+                                x=alt.X("change:Q", title=None, axis=alt.Axis(format="+.0%"), scale=xs))
+    bars = base.mark_bar(cornerRadiusEnd=4, height=13).encode(
         color=alt.Color("dir:N", scale=alt.Scale(domain=["Tăng", "Giảm", "Đứng giá"], range=[ui.UP, ui.DOWN, ui.MUTED]),
                         legend=alt.Legend(title=None)),
         tooltip=[alt.Tooltip("symbol:N", title="Mã"), alt.Tooltip("text:N", title="Thay đổi"),
                  alt.Tooltip("close:Q", title="Giá đóng cửa (đồng)", format=",.0f")])
-    ysort = alt.EncodingSortField("change", order="descending")
-    labels = alt.Chart(mv).mark_text(fontSize=11, color=ui.TEXT2, dx=4, align="left").encode(
-        y=alt.Y("symbol:N", sort=ysort, axis=None), x=alt.X("change:Q", axis=None, scale=xs),
-        text="text:N").transform_filter("datum.change >= 0")
-    labels_neg = alt.Chart(mv).mark_text(fontSize=11, color=ui.TEXT2, dx=-4, align="right").encode(
-        y=alt.Y("symbol:N", sort=ysort, axis=None), x=alt.X("change:Q", axis=None, scale=xs),
-        text="text:N").transform_filter("datum.change < 0")
-    ui.chart((bars + labels + labels_neg).properties(height=max(300, 17 * len(mv))))
+    labels = base.mark_text(fontSize=11, color=ui.TEXT2, dx=4, align="left").encode(text="text:N").transform_filter(
+        "datum.change >= 0")
+    labels_neg = base.mark_text(fontSize=11, color=ui.TEXT2, dx=-4, align="right").encode(text="text:N").transform_filter(
+        "datum.change < 0")
+    ui.chart((bars + labels + labels_neg).properties(height=max(300, 21 * len(mv))))
     top, bottom = mv.iloc[-1], mv.iloc[0]
     ui.note(f"Tăng nhiều nhất: {top.symbol} ({L.pct(top.change)}). Giảm nhiều nhất: {bottom.symbol} ({L.pct(bottom.change)}). "
             "Đã tính cả cổ tức và chia tách (giá điều chỉnh).")

@@ -54,3 +54,20 @@ def test_growth_vs_hold_starts_at_100_and_keeps_cash_after_last_exit():
     y = L.yearly_change(g)
     assert abs(y["model"].iloc[0] - 0.21) < 1e-9
     assert abs(L.per_year(1.21, "2024-01-01", "2026-01-01") - 0.1) < 1e-3
+
+
+def test_signal_takeaway_with_and_without_picks():
+    base = {"signal_date": pd.Timestamp("2026-12-22"), "threshold": 0.75, "entry_date": pd.Timestamp("2026-12-23"),
+            "earliest_exit_date": pd.Timestamp("2026-12-25")}
+    none = pd.DataFrame([{**base, "symbol": "VJC", "rank": 1, "probability": 0.48, "is_signal": False},
+                         {**base, "symbol": "VIC", "rank": 2, "probability": 0.40, "is_signal": False}])
+    s = L.signal_takeaway(none)
+    assert s.startswith("Tối 22/12/2026: không có mã nào") and "VJC (48%)" in s and "(75%)" in s
+    some = none.assign(is_signal=[True, False], probability=[0.8, 0.4])
+    assert "mô hình chọn VJC" in L.signal_takeaway(some) and "25/12/2026" in L.signal_takeaway(some)
+
+
+def test_quality_summary_prefers_total_row():
+    q = pd.DataFrame({"symbol": ["A", "_ALL_"], "n_rows": [10, 10], "n_zero_volume": [2, 2], "n_limit_breach": [1, 1]})
+    s = L.quality_summary(q).set_index("issue")
+    assert s.loc["n_zero_volume", "n_rows"] == 2 and s.loc["n_zero_volume", "share"] == 0.2

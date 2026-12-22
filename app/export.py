@@ -81,6 +81,19 @@ def build(con) -> dict[str, pd.DataFrame]:
     return t
 
 
+def dbt_results(path: Path = ROOT / "dbt" / "target" / "run_results.json") -> pd.DataFrame:
+    """Status counts of the last dbt run, if it ran against the real data (target dev)."""
+    if not path.exists():
+        return pd.DataFrame()
+    r = json.loads(path.read_text(encoding="utf-8"))
+    if r.get("args", {}).get("target") not in (None, "dev"):
+        return pd.DataFrame()
+    rows = [{"kind": x["unique_id"].split(".")[0], "status": x["status"]} for x in r["results"]]
+    out = pd.DataFrame(rows).value_counts().rename("n").reset_index()
+    out["generated_at"] = pd.Timestamp(r["metadata"]["generated_at"])
+    return out
+
+
 def foreign_flows(data: Path = DATA) -> pd.DataFrame:
     files = sorted((data / "raw" / "foreign_flows").glob("*.parquet"))
     if not files:
@@ -102,6 +115,7 @@ def main():
     with duckdb.connect(str(WAREHOUSE), read_only=True) as con:
         tables = build(con)
     tables["foreign_flows"] = foreign_flows()
+    tables["dbt_results"] = dbt_results()
     write(tables)
     print(f"Wrote {len(tables)} files to {OUT}: " + ", ".join(f"{k} {len(v):,}" for k, v in tables.items()))
 

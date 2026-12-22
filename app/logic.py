@@ -138,3 +138,41 @@ def yearly_change(g: pd.DataFrame) -> pd.DataFrame:
 def per_year(total: float, start, end) -> float:
     years = (pd.Timestamp(end) - pd.Timestamp(start)).days / 365.25
     return total ** (1 / years) - 1 if years > 0 else float("nan")
+
+
+def signal_takeaway(sig: pd.DataFrame) -> str:
+    """sig: one signal date's rows from signals.signals_daily."""
+    sig = sig.sort_values("rank")
+    d, th = sig["signal_date"].iloc[0], sig["threshold"].iloc[0]
+    buy = sig[sig["is_signal"]]
+    entry, exit_ = sig["entry_date"].iloc[0], sig["earliest_exit_date"].iloc[0]
+    if buy.empty:
+        top = sig.iloc[0]
+        return (f"Tối {day(d)}: không có mã nào đủ điều kiện mua. Mã có khả năng tăng cao nhất là {top.symbol} "
+                f"({pct(top.probability, 0, sign=False)}), vẫn dưới mức mô hình yêu cầu ({pct(th, 0, sign=False)}). "
+                "Không có tín hiệu là chuyện bình thường: mô hình chỉ chọn khi đủ tự tin.")
+    names = ", ".join(buy["symbol"])
+    return (f"Tối {day(d)}: mô hình chọn {names}. Kế hoạch trên giấy: mua giá mở cửa ngày {day(entry)}, bán cuối phiên "
+            f"ngày {day(exit_)} dù lời hay lỗ.")
+
+
+ISSUES = {
+    "n_zero_volume": "Ngày không có giao dịch",
+    "n_ohlc_repaired": "Giá cao/thấp không khớp, đã sửa",
+    "n_missing_sessions": "Phiên bị thiếu",
+    "n_limit_breach": "Biến động vượt biên độ ±7%",
+    "n_extreme_move": "Biến động bất thường (nghi lỗi dữ liệu)",
+    "n_duplicates_dropped": "Dòng trùng, đã bỏ",
+    "n_off_calendar": "Ngày ngoài lịch giao dịch",
+}
+
+
+def quality_summary(q: pd.DataFrame) -> pd.DataFrame:
+    """Issue counts over all rows: the mart's `_ALL_` row when present, else the sum of the symbol rows."""
+    cols = [c for c in ISSUES if c in q.columns]
+    total = q[q["symbol"] == "_ALL_"]
+    t = total.iloc[0] if len(total) else q[cols + ["n_rows"]].sum()
+    out = pd.DataFrame({"issue": cols, "n_rows": [int(t[c]) for c in cols]})
+    out["label"] = out["issue"].map(ISSUES)
+    out["share"] = out["n_rows"] / t["n_rows"]
+    return out.sort_values("n_rows", ascending=False)
