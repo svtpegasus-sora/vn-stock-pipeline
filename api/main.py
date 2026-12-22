@@ -76,6 +76,9 @@ class Config(str, Enum):
 
 
 CONFIGS = {Config.hose: "B: HOSE", Config.vn30: "A: VN30"}
+CONFIG_OF_TRAINING = {"HOSE": "B: HOSE", "VN30": "A: VN30"}
+RULE = ("Mua ở giá mở cửa phiên tới (bỏ nếu mở cửa sát giá trần), bán ở giá ATC hai phiên sau dù lời hay lỗ. "
+        "Chốt lời và cắt lỗ theo ATR chỉ để tham khảo, chưa dùng.")
 
 
 def _error(status: int, code: str, message: str, details=None) -> JSONResponse:
@@ -219,9 +222,27 @@ def create_app(store: Store | None = None, rate_limit: int | None = None) -> Fas
             raise ApiError(404, "no_signals_on_date", f"Không có tín hiệu ngày {date:%d/%m/%Y}.",
                            {"available_dates": [str(x) for x in have[-10:]]})
         first = records(day.head(1))[0]
-        return {**{k: first[k] for k in ("signal_date", "model", "threshold", "threshold_method", "hold_rule")},
-                "n_picks": int(day["is_signal"].sum()), "disclaimer": first.get("disclaimer") or DISCLAIMER,
-                "items": records(day)}
+        n_picks = int(day["is_signal"].sum())
+        levels = [c for c in ("max_entry_price", "take_profit", "stop_loss", "hold_rule") if c in day.columns]
+        items = day.astype({c: object for c in levels})
+        items.loc[~items["is_signal"].astype(bool), levels] = None  # order levels belong to the symbols to buy only
+        trained = "HOSE" if "hose" in str(first["model"]) else "VN30"
+        try:
+            in_use = decide(db.report("tonight_config.csv"))["model"]
+        except DataMissing:
+            in_use = None
+        matches = None if in_use is None else in_use == CONFIG_OF_TRAINING[trained]
+        notes = []
+        if n_picks == 0:
+            notes.append(f"Không mã nào đạt ngưỡng {first['threshold']:.0%}: không mua phiên tới. Các giá mua, chốt lời, "
+                         "cắt lỗ chỉ có ở mã đạt.")
+        if matches is False:
+            notes.append(f"Tín hiệu ngày này do mô hình học trên {trained} tạo, khác cấu hình đang dùng ({in_use}): "
+                         "thường là tín hiệu chạy trước khi đổi cấu hình; lượt chạy sau sẽ dùng cấu hình mới.")
+        return {**{k: first[k] for k in ("signal_date", "model", "threshold", "threshold_method", "entry_date")},
+                "exit_date": first["earliest_exit_date"], "training_set": trained, "config_in_use": in_use,
+                "matches_config_in_use": matches, "rule": RULE, "n_picks": n_picks, "notes": notes,
+                "disclaimer": first.get("disclaimer") or DISCLAIMER, "items": records(items)}
 
     @app.get("/v1/signals/latest", response_model=S.Signals, tags=["Tín hiệu"], summary="Tín hiệu mới nhất",
              description="Xác suất có lãi mô hình ước tính cho từng mã VN30, tính sau phiên mới nhất. Mã có `is_signal=true` là "

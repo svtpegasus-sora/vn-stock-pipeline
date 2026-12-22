@@ -103,18 +103,26 @@ class SignalRow(Model):
     probability: float = Field(description="Xác suất có lãi sau phí mà mô hình ước tính (0-1).")
     is_signal: bool = Field(description="Đủ điều kiện mua: xác suất đạt ngưỡng và nằm trong số mã tốt nhất.")
     ref_price: float | None = Field(None, description="Giá đóng cửa ngày tín hiệu (đồng).")
-    max_entry_price: float | None = Field(None, description="Không mua nếu giá mở cửa phiên sau cao hơn mức này (giá trần).")
-    entry_date: dt.date | None = Field(None, description="Phiên mua (giá mở cửa).")
-    earliest_exit_date: dt.date | None = Field(None, description="Phiên bán (giá ATC, đóng cửa) theo luật giữ 2 phiên.")
+    max_entry_price: float | None = Field(None, description="Chỉ với mã đạt: không mua nếu giá mở cửa phiên tới từ mức này "
+                                                            "trở lên (sát giá trần).")
+    take_profit: float | None = Field(None, description="Chỉ với mã đạt: mức chốt lời tham khảo (giá đóng cửa + ATR14), chưa dùng.")
+    stop_loss: float | None = Field(None, description="Chỉ với mã đạt: mức cắt lỗ tham khảo (giá đóng cửa − ATR14), chưa dùng.")
+    hold_rule: str | None = Field(None, description="Chỉ với mã đạt: luật mua bán ghi bằng lời, với giá của chính mã này.")
 
 
 class Signals(Model):
     signal_date: dt.date = Field(description="Ngày tính tín hiệu.")
-    model: str = Field(description="Tên mô hình đã dùng.")
+    model: str = Field(description="Tên mô hình đã tạo tín hiệu ngày này.")
+    training_set: str = Field(description="Mô hình học trên `HOSE` (các mã HOSE thanh khoản tốt) hay `VN30`.")
+    config_in_use: str | None = Field(None, description="Cấu hình đang dùng hiện nay theo backtest (`B: HOSE` hoặc `A: VN30`).")
+    matches_config_in_use: bool | None = Field(None, description="`false` khi tín hiệu ngày này được tạo bằng cấu hình cũ.")
     threshold: float = Field(description="Ngưỡng xác suất tối thiểu để mua.")
     threshold_method: str | None = Field(None, description="Cách chọn ngưỡng.")
-    hold_rule: str | None = Field(None, description="Luật giữ và bán.")
-    n_picks: int = Field(description="Số mã đủ điều kiện mua.")
+    entry_date: dt.date | None = Field(None, description="Phiên mua (giá mở cửa).")
+    exit_date: dt.date | None = Field(None, description="Phiên bán (giá ATC) theo luật giữ 2 phiên.")
+    rule: str = Field(description="Luật mua bán chung, không kèm giá của mã nào.")
+    n_picks: int = Field(description="Số mã đủ điều kiện mua. 0 nghĩa là không mua.")
+    notes: list[str] = Field(description="Ghi chú bằng lời, ví dụ khi không có mã nào đạt.")
     disclaimer: str = Field(description="Lưu ý: kết quả từ dữ liệu quá khứ, không phải lời khuyên đầu tư.")
     items: list[SignalRow]
 

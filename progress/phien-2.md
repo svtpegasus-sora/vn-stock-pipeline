@@ -132,6 +132,12 @@
   sklearn. api/tests/test_api.py 16 test (bản trích tự dựng + 1 test trên dữ liệu thật). Đo trên uvicorn thật: giá một mã
   ~5 ms/lượt sau lần đọc đầu; lượt 61 trong phút trả 429. Thêm gói: fastapi 0.168.4, uvicorn 0.58.0 (đã có sẵn), httpx 0.29.0
   (dev, cho TestClient). 130 test xanh.
+- Sửa 2 lỗi API Phiên 1 báo (Sora giao, 23/12): (1) /v1/signals/latest lấy hold_rule của mã hạng 1 (VJC) làm luật chung
+  nên đêm không mã nào đạt vẫn hiện giá mua/chốt lời/cắt lỗ không rõ của mã nào: giờ luật chung `rule` không kèm giá, giá
+  mua tối đa/chốt lời/cắt lỗ/hold_rule chỉ có ở mã đạt, thêm `notes` ("Không mã nào đạt ngưỡng 70%: không mua phiên tới").
+  CLI signals.tonight cũng in luật của từng mã đạt thay vì của mã hạng 1. (2) model hgb_vn30_t2: không phải lỗi code, tín
+  hiệu 22/12 trong kho repo chính chạy lúc 16:47 bằng code cũ, mặc định HOSE vào main lúc 16:49; lượt chạy 16:00 sau sẽ dùng
+  HOSE. API giờ ghi `training_set`, `config_in_use`, `matches_config_in_use` và một ghi chú khi lệch. 131 test xanh.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm

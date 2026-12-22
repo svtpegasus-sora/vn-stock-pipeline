@@ -55,8 +55,9 @@ def data(tmp_path):
         "hose_index": 100.0}))
     sig = pd.DataFrame({"signal_date": [D("2026-12-21")] * 2 + [D("2026-12-22")] * 2, "symbol": ["AAA", "BBB", "BBB", "AAA"],
                         "rank": [1, 2, 1, 2], "probability": [0.6, 0.4, 0.8, 0.3], "is_signal": [True, False, True, False],
-                        "ref_price": 10000.0, "max_entry_price": 10600.0, "entry_date": D("2026-12-23"),
-                        "earliest_exit_date": D("2026-12-25"), "hold_rule": "ATC D+2", "model": "m", "threshold": 0.75,
+                        "ref_price": 10000.0, "max_entry_price": 10600.0, "take_profit": 10400.0, "stop_loss": 9600.0,
+                        "entry_date": D("2026-12-23"), "earliest_exit_date": D("2026-12-25"), "hold_rule": "Mua ... 10,600",
+                        "model": ["hgb_vn30_t2"] * 2 + ["hgb_hose_liquid_t2"] * 2, "threshold": 0.75,
                         "threshold_method": "nested", "disclaimer": "quá khứ"})
     _write(dash, "signals", sig)
     q = {c: 0 for c in ["n_duplicates_dropped", "n_off_calendar", "n_ohlc_repaired", "n_missing_sessions", "n_limit_breach",
@@ -153,8 +154,25 @@ def test_market_newest_first(client):
 def test_signals(client):
     s = client.get("/v1/signals/latest").json()
     assert s["signal_date"] == "2026-12-22" and s["n_picks"] == 1 and [i["symbol"] for i in s["items"]] == ["BBB", "AAA"]
-    assert s["items"][0]["entry_date"] == "2026-12-23" and s["disclaimer"] == "quá khứ"
-    assert client.get("/v1/signals/2026-12-21").json()["items"][0]["symbol"] == "AAA"
+    assert (s["entry_date"], s["exit_date"], s["disclaimer"]) == ("2026-12-23", "2026-12-25", "quá khứ")
+    assert (s["training_set"], s["config_in_use"], s["matches_config_in_use"], s["notes"]) == ("HOSE", "B: HOSE", True, [])
+    pick, other = s["items"]
+    assert (pick["max_entry_price"], pick["take_profit"], pick["stop_loss"]) == (10600.0, 10400.0, 9600.0)
+    assert pick["hold_rule"].startswith("Mua")
+    assert (other["max_entry_price"], other["take_profit"], other["stop_loss"], other["hold_rule"]) == (None,) * 4
+    assert "10" not in s["rule"]  # the day-level rule names no symbol's prices
+    old = client.get("/v1/signals/2026-12-21").json()
+    assert old["items"][0]["symbol"] == "AAA" and old["training_set"] == "VN30" and old["matches_config_in_use"] is False
+    assert "khác cấu hình đang dùng (B: HOSE)" in old["notes"][0]
+
+
+def test_signals_night_without_picks(client, data):
+    path = data[0] / "signals.parquet"
+    pd.read_parquet(path).assign(is_signal=False).to_parquet(path, index=False)
+    s = client.get("/v1/signals/latest").json()
+    assert s["n_picks"] == 0 and s["notes"][0].startswith("Không mã nào đạt ngưỡng 75%")
+    assert all(i[k] is None for i in s["items"] for k in ("max_entry_price", "take_profit", "stop_loss", "hold_rule"))
+    assert all(i["ref_price"] == 10000.0 for i in s["items"])
     r = client.get("/v1/signals/2026-12-01")
     assert r.status_code == 404 and r.json()["error"]["details"]["available_dates"] == ["2026-12-21", "2026-12-22"]
     assert client.get("/v1/signals/hom-nay").status_code == 422

@@ -176,7 +176,12 @@ def main(argv=None):
     print(show.head(10).to_string(index=False, float_format=lambda x: f"{x:,.2f}"))
     print(f"\nNgưỡng {df['threshold'].iloc[0]:.3f} ({df['threshold_method'].iloc[0]}); "
           f"{int(df['is_signal'].sum())} mã đạt.")
-    print(f"{df['hold_rule'].iloc[0]}\n{DISCLAIMER}")
+    picks = df[df["is_signal"]]
+    for r in picks.itertuples():
+        print(f"{r.symbol}: {r.hold_rule}")
+    if picks.empty:
+        print("Không mã nào đạt ngưỡng: không mua phiên tới.")
+    print(DISCLAIMER)
 
 
 if __name__ == "__main__":
