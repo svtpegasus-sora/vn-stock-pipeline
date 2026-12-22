@@ -97,28 +97,30 @@
   walk-forward như backtest, chọn ngưỡng trong 0,45-0,75 từ lệnh ngoài mẫu đã đóng trước ngày tín hiệu (tối thiểu 100 lệnh);
   vẫn cho số cố định. Cột mới threshold_method (bảng cũ tự thêm cột, insert theo tên cột). Chạy 22/12: ngưỡng 0,70, 0 mã đạt.
   README, báo cáo HTML cập nhật. Test mới: ngưỡng lồng là ứng viên hợp lệ, thêm cột vào bảng cũ.
+- Đề xuất 7 (Sora đồng ý 22/12 16:43): backtest/tonight_config.py so 4 cấu hình (HGB, ngưỡng lồng, VN30 theo thời gian, 2019+),
+  luật quyết định đặt trước. Kết quả (quá khứ, không phải lời khuyên đầu tư):
+  - A học VN30: 206 lệnh, +0,29%/lệnh, DD −18%, CAGR 0,9%; ATR lồng: +0,15%, DD −7%, CAGR 0,4%.
+  - B học HOSE đủ thanh khoản: 220 lệnh, +1,14%/lệnh, DD −13%, CAGR 4,5%; ATR lồng: +1,47%, DD −6%, CAGR 2,8%.
+  - Quyết định: B (cả TB/lệnh và CAGR cao hơn); giữ bán ATC D+2 (ATR làm CAGR thấp hơn). Lệnh dồn vào 2019-2022.
+  - signals.tonight: mặc định `--train hose` (model hgb_hose_liquid_t2), vẫn có `--train vn30`. Chạy 22/12: ngưỡng 0,75, 0 mã đạt.
+  - Đề xuất 5: README ghi mục "Daily run" (dbt build rồi signals.tonight) cho Phiên 1 gắn vào lịch. refresh thêm bước tonight_config.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- Đề xuất 7 (Sora đồng ý 22/12 16:43): so cấu hình tín hiệu tối nay (backtest/tonight_config.py), đổi mặc định nếu tốt hơn.
-  Luật quyết định đặt trước: HOSE chỉ dùng nếu cả lợi nhuận TB/lệnh sau phí và CAGR cao hơn bản hiện tại (VN30, ngưỡng lồng,
-  rổ theo thời gian, 2019+); ATR chỉ dùng nếu biến thể chọn lồng có CAGR cao hơn bán ATC D+2 với mô hình được chọn.
-- Đề xuất 5: Phiên 1 làm lịch chạy; Phiên 2 chỉ ghi lệnh và thứ tự chạy trong signals/README.md.
+- (không có) Xong Đề xuất 7 và phần Phiên 2 của Đề xuất 5. Dừng theo quy tắc 14, chờ Sora.
 
 ## Tiếp theo
-- Viết tonight_config.py (A: VN30; B: HOSE đủ thanh khoản; mỗi cái ATC D+2 và ATR lồng), báo cáo reports/tonight_config.md.
-- Áp quyết định vào signals.tonight (nếu có), README (cấu hình + thứ tự chạy), báo cáo HTML, test, commit, gộp main.
+- Chờ Sora. Phiên 1 gắn `dbt build` → `python -m signals.tonight` sau lượt tải 16:00 (signals/README.md, mục Daily run).
 
-## Đề xuất (1, 2, 3, 4, 6 đã làm; 5 để sau; 7 chờ Sora)
+## Đề xuất (1, 2, 3, 4, 6, 7 đã làm; 5 giao Phiên 1)
 1. Backtest không thiên lệch sống sót: dùng snapshots.snap_universe (bắt đầu từ 22/12/2026) và thêm lịch sử rổ VN30 từ
    thông báo rà soát của HOSE (cần Phiên 1 tải và thêm vào giao kèo).
 2. Huấn luyện trên toàn HOSE (412 mã) rồi lọc VN30 khi ra tín hiệu: nhiều dữ liệu hơn, có thể ổn định AUC; cần lọc thanh khoản.
 3. Chọn ngưỡng xác suất bằng walk-forward lồng (ngưỡng chọn trên năm trước) để bỏ thiên lệch chọn ngưỡng trong báo cáo.
 4. Backtest riêng chốt lời/cắt lỗ theo ATR trong phiên chiều D+2 (hiện chỉ để tham khảo).
-5. Lịch chạy hằng ngày: sau ingest.daily chạy `dbt build` rồi `python -m signals.tonight` (có thể gắn vào Dagster của Phiên 1).
+5. Giao Phiên 1 (22/12): lịch chạy hằng ngày `dbt build` rồi `python -m signals.tonight` sau lượt tải 16:00; lệnh ghi ở signals/README.md.
 6. Đã làm (22/12): signals.tonight dùng ngưỡng chọn lồng làm mặc định.
-7. signals.tonight học trên HOSE đủ thanh khoản (với rổ theo thời gian nhỉnh hơn học trên VN30: +1,14% vs +0,83%/lệnh, DD thấp hơn)
-   và cân nhắc thoát theo ATR (giảm sụt giảm khoảng một nửa). Chờ Sora quyết.
+7. Đã làm (22/12): tín hiệu tối nay học trên HOSE đủ thanh khoản; ATR không dùng (CAGR thấp hơn).
 
 ## Vướng mắc
 - (không có) Yêu cầu testpaths/CI cho test Phiên 2 đã được Phiên 1 xử lý (57b538d).

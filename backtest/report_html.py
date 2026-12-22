@@ -149,7 +149,8 @@ def build(summary: pd.DataFrame, trades: dict, eq: pd.DataFrame, n_symbols: int,
         "<p class='note'>Tín hiệu dùng dữ liệu tới hết phiên S; mua giá mở cửa phiên kế tiếp D, bán ATC phiên D+2; phí 0,15% mỗi chiều, "
         "thuế bán 0,1%, lô 100, bỏ lệnh khi mở cửa chạm trần. Mô hình huấn luyện walk-forward theo năm, ngưỡng chọn lồng. "
         "Chỉ tín hiệu khi mã thuộc rổ VN30 vào ngày tín hiệu (lịch sử rổ từ thông báo HOSE, từ 28/07/2014). "
-        "Tín hiệu tối nay (python -m signals.tonight) dùng ngưỡng chọn lồng như đường 'HGB ngưỡng lồng'.</p>",
+        "Tín hiệu tối nay (python -m signals.tonight) dùng ngưỡng chọn lồng và học trên HOSE đủ thanh khoản "
+        "(mục 'Cấu hình tín hiệu tối nay' bên dưới).</p>",
         "<h2>Đường vốn (thang log, bắt đầu 1,0)</h2>",
         "<p class='note'>Vốn chia 3 phần; mỗi ngày vào lệnh dùng một phần, chia đều cho các mã được chọn.</p>",
         f"<div class='legend'>{legend}</div><div id='chart'></div>",
@@ -183,6 +184,14 @@ def build(summary: pd.DataFrame, trades: dict, eq: pd.DataFrame, n_symbols: int,
                   "<p class='note'>Chi tiết và AUC theo năm: backtest/reports/hose_model.md. Ở bảng này đặc trưng thị trường "
                   "tính trên các mã HOSE đủ thanh khoản cho cả hai mô hình, nên số của 'vn30' hơi khác bảng trên.</p>",
                   table_html(h)]
+    tc = REPORTS / "tonight_config.csv"
+    if tc.exists():
+        c = pd.read_csv(tc)
+        c = c[["config", "exit", "avg_hold_sessions", "n_trades", "win_rate", "avg_net_return", "max_drawdown", "cagr"]]
+        parts += ["<h2>Cấu hình tín hiệu tối nay</h2>",
+                  "<p class='note'>HGB, ngưỡng chọn lồng, VN30 theo thời gian. Luật đặt trước: HOSE thay VN30 chỉ khi cả lợi "
+                  "nhuận TB/lệnh và CAGR cao hơn; ATR thay bán ATC D+2 chỉ khi CAGR cao hơn. Quyết định và số theo năm: "
+                  "backtest/reports/tonight_config.md.</p>", table_html(c)]
     atr = REPORTS / "atr_exits.csv"
     if atr.exists():
         x = pd.read_csv(atr)

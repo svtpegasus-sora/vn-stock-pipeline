@@ -7,6 +7,7 @@ from signals.tonight import COLUMNS, score, write
 
 def _score(**kw):
     kw.setdefault("threshold", 0.55)
+    kw.setdefault("train", "vn30")
     p = make_prices(n=400, symbols=tuple(f"S{i}" for i in range(6)))
     cal = pd.DatetimeIndex(sorted(p["trade_date"].unique()))
     return score(p, cal, **kw), cal
@@ -41,7 +42,7 @@ def test_nested_threshold_is_a_candidate_from_closed_trades():
     from backtest.nested import CANDIDATES
     p = make_prices(n=780, symbols=tuple(f"S{i}" for i in range(6)))
     cal = pd.DatetimeIndex(sorted(p["trade_date"].unique()))
-    df = score(p, cal, threshold="nested")
+    df = score(p, cal, threshold="nested", train="vn30")
     assert df["threshold"].iloc[0] in CANDIDATES
     assert df["threshold_method"].iloc[0].startswith("nested")
     assert (df["is_signal"] == (df["probability"] >= df["threshold"]) & (df["rank"] <= 3)).all()
@@ -57,3 +58,15 @@ def test_write_adds_new_columns_to_an_older_table():
     write(con, df)
     assert con.execute("select count(*) from signals.signals_daily where threshold_method = 'fixed'").fetchone()[0] == len(df)
     assert con.execute("select count(*) from signals.signals_daily where threshold_method is null").fetchone()[0] == len(df)
+
+
+def test_hose_training_scores_only_todays_vn30_members():
+    p = make_prices(n=400, symbols=tuple(f"S{i}" for i in range(8)))
+    p["in_universe"] = True
+    p["in_vn30_pit"] = p["symbol"].isin(["S0", "S1", "S2"])
+    cal = pd.DatetimeIndex(sorted(p["trade_date"].unique()))
+    hose = score(p, cal, threshold=0.5, train="hose", min_value=0, min_price=0)
+    assert set(hose["symbol"]) == {"S0", "S1", "S2"}
+    assert hose["model"].iloc[0] == "hgb_hose_liquid_t2"
+    only = score(p[p["in_vn30_pit"]], cal, threshold=0.5, train="vn30")
+    assert hose["train_rows"].iloc[0] > only["train_rows"].iloc[0]

@@ -3,28 +3,51 @@
 Tonight's T+2 signals for VN30. **Results come from past data and are not investment advice.**
 
 ```
-python -m signals.tonight                    # nested threshold (default), writes signals.signals_daily + view
+python -m signals.tonight                    # defaults: --train hose, --threshold nested; writes signals.signals_daily + view
+python -m signals.tonight --train vn30       # learn on point-in-time VN30 rows only (configuration before 22/12/2026)
 python -m signals.tonight --threshold 0.55   # fixed threshold instead
 python -m signals.tonight --dry-run          # print only
 ```
+
+## Daily run (for the scheduler, Phiên 1)
+
+Run from the repository root, with the project `.venv`, after the day's prices are ingested (after 15:00), in order,
+stopping at the first non-zero exit code:
+
+```
+cd dbt && dbt build && cd ..      # DBT_PROFILES_DIR=dbt (dbt/profiles.yml), target dev, writes warehouse/dev.duckdb
+python -m signals.tonight         # about 20 s on 4 threads; reads the marts, writes signals.signals_daily
+```
+
+`dbt build` must finish before `signals.tonight` (both open `warehouse/dev.duckdb`; DuckDB allows one writer).
+`signals.tonight` exits non-zero if the last session has no rows. Warnings from dbt tests (`severity: warn`) are
+expected and do not fail the build. Backtest reports are not part of the daily run (`python -m backtest.refresh`,
+about 3 minutes, when wanted).
+
+Training set (default since 22/12/2026, Sora approved Đề xuất 7): **liquid HOSE**. Rows of HOSE stocks with a 20-session
+mean traded value of at least 10 billion VND, price at least 5,000 and no zero-volume session; market features over
+the same set; only today's VN30 members are scored. Chosen by a rule fixed before the comparison
+(`backtest/reports/tonight_config.md`): with the nested threshold on point-in-time VN30 from 2019, training on liquid
+HOSE gave +1.14% per trade after costs (220 trades, max drawdown -13%, CAGR 4.5%) vs +0.29% (206 trades, -18%, 0.9%)
+for VN30-only training. ATR exits chosen per year cut the drawdown further (-6%) but lowered CAGR (2.8%), so selling
+at the ATC of D+2 stays the rule. Most trades fall in 2019-2022; from 2023 the threshold is high and signals are rare.
 
 Threshold (default since 22/12/2026, Sora's choice): **nested**. Each run fits the same yearly walk-forward as the
 backtest, backtests every candidate threshold (0.45 to 0.75, top 3 per day) on the out-of-sample trades already
 closed before the signal date, and keeps the one with the best mean net return per trade (at least 100 trades).
 In the point-in-time VN30 backtest this procedure gave +0.29% per trade after costs from 2019 (206 trades, max
 drawdown -18%), while a fixed 0.55 gave -0.09% (`backtest/reports/survivorship.md`). Expect few signals: on
-22/12/2026 the threshold was 0.70 and no symbol reached it.
+22/12/2026 the threshold was 0.75 (HOSE training) and no symbol reached it.
 
-Run after the day's prices are ingested (after 15:00) and `dbt build` (dbt/). It reads `marts.fct_daily_prices`,
-`marts.dim_symbol`, `marts.dim_vn30_membership` and `marts.dim_trading_calendar` from `warehouse/dev.duckdb` (env
-`VN_STOCK_WAREHOUSE`), trains a HistGradientBoosting model (4 threads) on every label known so far for point-in-time
-VN30 (rows of symbols that were in the index on that day, former members included) and scores today's members.
+It reads `marts.fct_daily_prices`, `marts.dim_symbol`, `marts.dim_vn30_membership` and `marts.dim_trading_calendar`
+from `warehouse/dev.duckdb` (env `VN_STOCK_WAREHOUSE`), trains a HistGradientBoosting model (4 threads) on every label
+known so far and scores today's VN30 members.
 
 How the model and rules were chosen: `backtest/reports/model_summary.md` (walk-forward by year vs rule baselines),
 `nested_threshold.md` (threshold chosen per year from earlier years only), `hose_model.md` (training on liquid HOSE
 stocks vs VN30-only training), `hold_rule.md` and `atr_exits.md` (holding losers longer did not help; ATR exits cut
 drawdowns but did not steadily improve returns; selling at the ATC of D+2 stays the rule), `survivorship.md`
-(today's list vs point-in-time membership). Overview: `backtest/reports/index.html`.
+(today's list vs point-in-time membership), `tonight_config.md` (this script's configuration). Overview: `backtest/reports/index.html`.
 
 ## Trading convention
 - Signal date S: features use data up to and including the close of S.
@@ -52,7 +75,7 @@ rows of the latest signal_date ordered by rank (the Streamlit app reads this nam
 | entry_date | DATE | Expected session D (next weekday; public holidays not known in advance) |
 | earliest_exit_date | DATE | Expected session D+2, first ATC where the shares can be sold |
 | hold_rule | VARCHAR | Plain-language rule for this row (Vietnamese): entry, exit at ATC D+2, reference levels |
-| model | VARCHAR | Model id, e.g. `hgb_vn30_t2` |
+| model | VARCHAR | Model id: `hgb_hose_liquid_t2` (default) or `hgb_vn30_t2` |
 | threshold | DOUBLE | Probability threshold used for is_signal |
 | threshold_method | VARCHAR | `nested: ...` (chosen from closed out-of-sample trades) or `fixed`; null on rows written before 22/12/2026 |
 | train_rows | BIGINT | Labelled rows used to train |
