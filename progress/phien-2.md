@@ -64,16 +64,20 @@
   Tiêu chí tổng lãi (để xem độ bền): HGB 1248 lệnh +0,24%; logreg lồng +0,89% (244 lệnh) nhưng theo tổng lãi thì âm.
   So cùng giai đoạn: HGB ngưỡng cố định 0,55 (chọn khi đã biết) +0,31%; luật tốt nhất +0,08%; mốc −0,26%.
   Báo cáo HTML: thêm "HGB ngưỡng lồng", mọi chiến lược tính từ 2019. Engine: chuẩn hoá ngày về ns (pandas 3), xử lý không có tín hiệu. 29 test xanh.
+- Đề xuất 2: `python -m backtest.hose_model` → reports/hose_model.md/.csv (+ mục mới trong index.html). Huấn luyện trên dòng HOSE đủ
+  thanh khoản (giá trị GD TB 20 phiên >= 10 tỉ, giá >= 5 000, không phiên KL 0 trong 20 phiên), chấm và backtest chỉ VN30 2019+.
+  AUC TB: HGB HOSE 0,533 vs VN30 0,521; logreg 0,534 vs 0,538. Ngưỡng lồng: HGB HOSE 304 lệnh +0,70%/lệnh DD −17%
+  vs HGB VN30 306 lệnh +1,10% DD −22%; logreg HOSE +0,47% vs VN30 +1,31% (184 lệnh). Kết luận: HOSE không thắng rõ;
+  giữ mô hình tín hiệu tối nay là HGB học trên VN30. walk_forward có thêm train_mask/test_mask. 31 test xanh.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- Sora duyệt (22/12, 15:17) làm Đề xuất 3 → 2 → 4. Xong Đề xuất 3; đang làm Đề xuất 2.
+- Sora duyệt (22/12, 15:17) làm Đề xuất 3 → 2 → 4. Xong Đề xuất 3 và 2; đang làm Đề xuất 4.
 
 ## Tiếp theo
-- Đề xuất 2: backtest/hose_model.py: dữ liệu HOSE lọc thanh khoản (giá trị giao dịch TB 20 phiên trước >= 10 tỉ, giá >= 5 000,
-  không phiên KL 0 trong 20 phiên), walk-forward train trên HOSE, dự đoán và backtest chỉ VN30; so VN30-only cùng giai đoạn
-  (ngưỡng cố định và ngưỡng lồng); AUC theo năm.
-- Đề xuất 4: backtest chốt lời/cắt lỗ theo ATR (cần giá cao/thấp phiên D+2 trở đi).
+- Đề xuất 4: backtest/exits.py: thoát lệnh theo ATR. Sớm nhất bán từ phiên D+2 (chiều); mỗi phiên từ D+2 tới D+2+k: nếu low <= cắt lỗ
+  thì bán ở cắt lỗ (hoặc giá mở cửa nếu mở dưới), nếu high >= chốt lời thì bán ở chốt lời; cả hai cùng phiên thì giả định cắt lỗ
+  trước (bi quan); hết hạn thì ATC. Lưới k ATR chốt lời/cắt lỗ, so với bán ATC D+2; lệnh từ HGB ngưỡng lồng và ngưỡng 0,55.
 - Đề xuất 1 chờ Phiên 1 (data/raw/universe/vn30_history.parquet + giao kèo); Đề xuất 5 để sau.
 
 ## Đề xuất (chưa làm, chờ Sora)

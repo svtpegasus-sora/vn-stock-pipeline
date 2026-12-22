@@ -165,6 +165,14 @@ def build(summary: pd.DataFrame, trades: dict, eq: pd.DataFrame, n_symbols: int,
         f = f[["fee_per_side", "strategy", "n_trades", "win_rate", "avg_net_return", "max_drawdown", "cagr"]]
         f = f.rename(columns={"fee_per_side": "phí mỗi chiều %"})
         parts += ["<h2>Độ nhạy theo phí</h2>", table_html(f)]
+    hose = REPORTS / "hose_model.csv"
+    if hose.exists():
+        h = pd.read_csv(hose)
+        h = h[["train_set", "model", "threshold", "n_trades", "win_rate", "avg_net_return", "max_drawdown", "cagr"]]
+        parts += ["<h2>Huấn luyện trên HOSE so với chỉ VN30 (tín hiệu cho VN30)</h2>",
+                  "<p class='note'>Chi tiết và AUC theo năm: backtest/reports/hose_model.md. Ở bảng này đặc trưng thị trường "
+                  "tính trên các mã HOSE đủ thanh khoản cho cả hai mô hình, nên số của 'vn30' hơi khác bảng trên.</p>",
+                  table_html(h)]
     parts += ["<h2>Giữ hay cắt khi đang lỗ</h2><p class='note'>Xem backtest/reports/hold_rule.md: giữ thêm tới D+3 hay D+5 "
               "không cải thiện kết quả một cách đáng tin, nên luật là bán ATC D+2.</p>",
               f"<div class='disc'>{html.escape(DISCLAIMER)}</div>",

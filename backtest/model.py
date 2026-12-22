@@ -64,16 +64,21 @@ def make_models(seed: int = 0) -> dict:
     }
 
 
-def walk_forward(d: pd.DataFrame, first_test_year: int, models: dict | None = None) -> pd.DataFrame:
-    """Out-of-sample probabilities: one column p_<model> per model, rows of the test years only."""
+def walk_forward(d: pd.DataFrame, first_test_year: int, models: dict | None = None,
+                 train_mask: pd.Series | None = None, test_mask: pd.Series | None = None) -> pd.DataFrame:
+    """Out-of-sample probabilities: one column p_<model> per model, rows of the test years only.
+    train_mask / test_mask (aligned with d) restrict which rows may be trained on / scored, e.g. train on all
+    liquid HOSE rows and score VN30 rows only."""
     models = models or make_models()
     out = []
-    years = sorted(y for y in d["trade_date"].dt.year.unique() if y >= first_test_year)
+    tr_ok = pd.Series(True, index=d.index) if train_mask is None else train_mask
+    te_ok = pd.Series(True, index=d.index) if test_mask is None else test_mask
+    years = sorted(y for y in d.loc[te_ok, "trade_date"].dt.year.unique() if y >= first_test_year)
     with threadpool_limits(MAX_THREADS):
         for y in years:
             start = pd.Timestamp(y, 1, 1)
-            train = d[d["label_date"].notna() & (d["label_date"] < start)]
-            test = d[(d["trade_date"] >= start) & (d["trade_date"] < pd.Timestamp(y + 1, 1, 1))].copy()
+            train = d[tr_ok & d["label_date"].notna() & (d["label_date"] < start)]
+            test = d[te_ok & (d["trade_date"] >= start) & (d["trade_date"] < pd.Timestamp(y + 1, 1, 1))].copy()
             if train["label_win"].nunique() < 2 or test.empty:
                 continue
             for name, m in models.items():
