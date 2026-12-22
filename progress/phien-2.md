@@ -69,24 +69,32 @@
   AUC TB: HGB HOSE 0,533 vs VN30 0,521; logreg 0,534 vs 0,538. Ngưỡng lồng: HGB HOSE 304 lệnh +0,70%/lệnh DD −17%
   vs HGB VN30 306 lệnh +1,10% DD −22%; logreg HOSE +0,47% vs VN30 +1,31% (184 lệnh). Kết luận: HOSE không thắng rõ;
   giữ mô hình tín hiệu tối nay là HGB học trên VN30. walk_forward có thêm train_mask/test_mask. 31 test xanh.
+- Đề xuất 4: `python -m backtest.exits` → reports/atr_exits.md/.csv (+ mục trong index.html). Chốt lời/cắt lỗ theo ATR từ giá
+  đóng cửa S; D+2 chỉ dùng ATC (không tách sáng/chiều), từ D+3 xét mở cửa/cao/thấp, chạm cả hai thì cắt lỗ trước; lưới tp
+  {1;1,5;2;3;không} × sl {0,5;1;1,5;2;không} × giữ thêm {3;5}, kèm chọn lồng theo năm; đường vốn chia 3 + N phần (không đòn bẩy).
+  HGB ngưỡng lồng: bán ATC D+2 vẫn tốt nhất (CAGR 4,0% vs ≤ 2,4%). HGB p>=0,55: giữ lâu hơn, chốt lời xa, không cắt lỗ cho
+  CAGR 7,9% vs 5,1% (lồng), DD tương đương; chủ yếu do giữ lâu hơn (86% thoát vì hết hạn), dễ bị thiên lệch sống sót thổi phồng.
+  Cắt lỗ ATR không giúp ở cả hai nhóm. signals.tonight giữ luật bán ATC D+2, câu hold_rule và README trỏ tới atr_exits.md. 73 test xanh.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- Sora duyệt (22/12, 15:17) làm Đề xuất 3 → 2 → 4. Xong Đề xuất 3 và 2; đang làm Đề xuất 4.
+- (không có) Xong Đề xuất 3, 2, 4 (Sora duyệt 22/12 15:17). Dừng theo quy tắc 14.
 
 ## Tiếp theo
-- Đề xuất 4: backtest/exits.py: thoát lệnh theo ATR. Sớm nhất bán từ phiên D+2 (chiều); mỗi phiên từ D+2 tới D+2+k: nếu low <= cắt lỗ
-  thì bán ở cắt lỗ (hoặc giá mở cửa nếu mở dưới), nếu high >= chốt lời thì bán ở chốt lời; cả hai cùng phiên thì giả định cắt lỗ
-  trước (bi quan); hết hạn thì ATC. Lưới k ATR chốt lời/cắt lỗ, so với bán ATC D+2; lệnh từ HGB ngưỡng lồng và ngưỡng 0,55.
-- Đề xuất 1 chờ Phiên 1 (data/raw/universe/vn30_history.parquet + giao kèo); Đề xuất 5 để sau.
+- Đề xuất 1: khi Phiên 1 có data/raw/universe/vn30_history.parquet và giao kèo cập nhật: thêm source + staging trong dbt,
+  lọc lệnh backtest theo thành phần rổ tại ngày tín hiệu, chạy lại các báo cáo.
+- Đề xuất 5 (lịch chạy hằng ngày) để sau, chờ Sora.
+- Chạy hằng ngày (tay): `python -m ingest.daily` → `cd dbt; dbt build` → `python -m signals.tonight` → `python -m backtest.report_html`.
 
-## Đề xuất (chưa làm, chờ Sora)
+## Đề xuất (2, 3, 4 đã làm; 1 chờ dữ liệu Phiên 1; 5 để sau)
 1. Backtest không thiên lệch sống sót: dùng snapshots.snap_universe (bắt đầu từ 22/12/2026) và thêm lịch sử rổ VN30 từ
    thông báo rà soát của HOSE (cần Phiên 1 tải và thêm vào giao kèo).
 2. Huấn luyện trên toàn HOSE (412 mã) rồi lọc VN30 khi ra tín hiệu: nhiều dữ liệu hơn, có thể ổn định AUC; cần lọc thanh khoản.
 3. Chọn ngưỡng xác suất bằng walk-forward lồng (ngưỡng chọn trên năm trước) để bỏ thiên lệch chọn ngưỡng trong báo cáo.
 4. Backtest riêng chốt lời/cắt lỗ theo ATR trong phiên chiều D+2 (hiện chỉ để tham khảo).
 5. Lịch chạy hằng ngày: sau ingest.daily chạy `dbt build` rồi `python -m signals.tonight` (có thể gắn vào Dagster của Phiên 1).
+6. Mới: cân nhắc cho signals.tonight dùng ngưỡng chọn lồng (hiện 0,75 cho HGB, rất ít tín hiệu) thay vì 0,55 cố định; và thử
+   biến thể giữ +3 phiên cho nhóm p >= 0,55 sau khi có lịch sử rổ VN30 (để loại thiên lệch sống sót). Chờ Sora quyết.
 
 ## Vướng mắc
 - (không có) Yêu cầu testpaths/CI cho test Phiên 2 đã được Phiên 1 xử lý (57b538d).

@@ -173,6 +173,18 @@ def build(summary: pd.DataFrame, trades: dict, eq: pd.DataFrame, n_symbols: int,
                   "<p class='note'>Chi tiết và AUC theo năm: backtest/reports/hose_model.md. Ở bảng này đặc trưng thị trường "
                   "tính trên các mã HOSE đủ thanh khoản cho cả hai mô hình, nên số của 'vn30' hơi khác bảng trên.</p>",
                   table_html(h)]
+    atr = REPORTS / "atr_exits.csv"
+    if atr.exists():
+        x = pd.read_csv(atr)
+        keep = x["variant"].isin(["ATC D+2 (baseline)", "lồng (chọn mỗi năm)"])
+        best = x[~keep].sort_values("cagr", ascending=False).groupby("signals").head(3)
+        x = pd.concat([x[keep], best]).sort_values(["signals", "cagr"], ascending=[True, False])
+        x = x[["signals", "variant", "avg_hold_sessions", "n_trades", "win_rate", "avg_net_return", "max_drawdown", "cagr"]]
+        parts += ["<h2>Chốt lời / cắt lỗ theo ATR</h2>",
+                  "<p class='note'>Mốc, biến thể chọn lồng mỗi năm và 3 biến thể có CAGR cao nhất (chọn khi đã biết kết quả). "
+                  "Đường vốn chia 3 + N phần theo số phiên giữ thêm. Cắt lỗ theo ATR không cải thiện kết quả; giữ lâu hơn "
+                  "chỉ giúp nhóm tín hiệu rộng (p ≥ 0,55) và dễ bị thiên lệch sống sót thổi phồng. Chi tiết: "
+                  "backtest/reports/atr_exits.md.</p>", table_html(x)]
     parts += ["<h2>Giữ hay cắt khi đang lỗ</h2><p class='note'>Xem backtest/reports/hold_rule.md: giữ thêm tới D+3 hay D+5 "
               "không cải thiện kết quả một cách đáng tin, nên luật là bán ATC D+2.</p>",
               f"<div class='disc'>{html.escape(DISCLAIMER)}</div>",
