@@ -63,12 +63,16 @@
   - Sơ suất: gõ `python -m ingest.backfill --help` (lệnh không có tùy chọn này) nên đã tải lại toàn bộ 30 mã VN30
     (90 giây, 30/30, cùng nguồn, ghi đè nguyên khối, không mất dữ liệu).
 
+- Lần chạy đầu `VnStock_DailyIngest` 22/12 16:00 (kiểm lúc 16:35): kết quả 0, xong 16:21. Giá: 382 mã thêm phiên 22/12,
+  35 mã không đổi (mã tạm ngừng, đã hủy niêm yết), 0 lỗi, không tải lại toàn bộ mã nào. Khối ngoại: `foreign_flows/2026-12-22.parquet`
+  414 mã (gồm HNG, ITA nay ở UPCoM). Lỗi tìm thấy: FLC và HVG (đã hủy niêm yết, thêm vào lúc 15:47) làm sinh 2 file 1 dòng
+  `2025-12-30.parquet`, `2026-01-08.parquet` (phiên cuối của chúng). Đã sửa `ingest/foreign.py`: chỉ ghi phiên mới nhất, dòng ngày
+  cũ chỉ ghi log (tránh ghi đè một ngày đầy đủ bằng 1 dòng); test cập nhật; đã xóa 2 file sai. 84 test xanh.
+
 ## Đang làm
-- Chờ lần chạy đầu của `VnStock_DailyIngest` (22/12 16:00).
+- Không có. Lần chạy tự động kế tiếp: 23/12 16:00.
 
 ## Tiếp theo
-- Kiểm tra lần chạy đầu của `VnStock_DailyIngest` (22/12 16:00): đọc `data/logs/ingest.log`, có `run_all done` và file
-  `data/raw/foreign_flows/2026-12-22.parquet`.
 - Khi Phiên 2 xong dbt và tín hiệu (đã merge vào main): nối Dagster với dbt, chạy `dbt parse` để Dagster thấy model dbt; kiểm tra `dagster dev -m orchestration.definitions`.
 
 ## Đề xuất

@@ -30,9 +30,13 @@ def test_open_session_not_written(tmp_path):
 
 def test_file_per_day_no_duplicates(tmp_path):
     rows = foreign.parse([item("FPT", buy=1), item("FPT", buy=2), item("HPG"), item("VNM", day="2026-12-21")])
+    (tmp_path / "raw" / "foreign_flows").mkdir(parents=True)
+    old = tmp_path / "raw" / "foreign_flows" / "2026-12-21.parquet"
+    old.write_bytes(b"complete older file")
     paths = foreign.write(rows, datetime(2026, 12, 22, 16, 0, tzinfo=VN_TZ), root=tmp_path)
     t = pq.read_table(paths[-1]).to_pylist()
-    assert [p.name for p in paths] == ["2026-12-21.parquet", "2026-12-22.parquet"]
+    # VNM still shows an older day (suspended): it must not replace that day's complete file
+    assert [p.name for p in paths] == ["2026-12-22.parquet"] and old.read_bytes() == b"complete older file"
     assert [(r["symbol"], r["foreign_buy_volume"]) for r in t] == [("FPT", 2), ("HPG", 100)]
     assert pq.read_schema(paths[0]) == foreign.SCHEMA
 

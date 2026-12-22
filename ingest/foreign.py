@@ -73,10 +73,17 @@ def is_closed(trade_date: date, now: datetime) -> bool:
 
 
 def write(rows: list[dict], now: datetime, root: Path = DATA_ROOT) -> list[Path]:
-    """One file per trade_date; rows of an open session are dropped. Returns written paths."""
+    """Write the latest closed session only (one file per day). Rows of an open session are dropped, and so are
+    rows dated earlier than the latest session: a suspended or delisted stock still shows its last trading day, and
+    writing that day would replace a complete older file with one row. Returns written paths."""
+    closed = [r for r in rows if is_closed(r["trade_date"], now)]
+    latest = max((r["trade_date"] for r in closed), default=None)
+    stale = sorted({(r["symbol"], str(r["trade_date"])) for r in closed if r["trade_date"] != latest})
+    if stale:
+        log.info("foreign: ignored %d stale row(s) (suspended or delisted): %s", len(stale), stale[:20])
     by_day: dict[date, dict[str, dict]] = {}
-    for r in rows:
-        if is_closed(r["trade_date"], now):
+    for r in closed:
+        if r["trade_date"] == latest:
             by_day.setdefault(r["trade_date"], {})[r["symbol"]] = r    # last one wins: no duplicate symbol
     d = flows_dir(root)
     d.mkdir(parents=True, exist_ok=True)
