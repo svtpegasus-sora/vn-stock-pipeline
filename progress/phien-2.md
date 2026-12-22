@@ -43,15 +43,58 @@
 - Gộp mốc B vào main (8f9496f).
 - A4: mô tả cho mọi cột (model, seed, source); exposures streamlit_dashboard và tonight_signals; `dbt docs generate` xanh;
   dbt/scripts/check_docs.py so catalog với YAML: 0 cột thiếu mô tả (11 bảng, 126 cột). dbt/README.md. dbt build không đụng schema signals.
+- Gộp A4 vào main. Hết các mốc; bắt đầu Việc thêm.
+- Việc thêm 1: fct_daily_prices incremental (delete+insert theo symbol, trade_date; mỗi mã lấy dòng sau phiên cuối đã nạp
+  hoặc có ingested_at mới hơn, nên bắt được cả lúc tải lại toàn bộ lịch sử). dbt/scripts/check_incremental.py (seed, DuckDB tạm):
+  build tới 31/3/2026 rồi incremental = full refresh (1198 dòng). Dev: lần chạy lại thêm 0 dòng; 1 061 764 dòng.
+- Việc thêm 2: snapshot snapshots.snap_universe (check trên symbol+grp, hard_deletes invalidate): lưu lịch sử thành phần
+  VN30/HOSE từ lần chạy đầu (22/12/2026: 30 + 412 dòng); chạy lại không tạo trùng. check_docs kiểm cả snapshot: 0 thiếu.
+- Việc thêm 3: `python -m backtest.sensitivity` → reports/fee_sensitivity.md. HGB p>=0,55 top3: +0,39%/lệnh khi phí 0,
+  +0,27% ở 0,15%, ~0 ở 0,25%, âm ở 0,35%; luật ma5_over_ma20_trend hết lãi từ phí 0,15%. Hòa vốn của mô hình ≈ phí 0,25%/chiều.
+- Việc thêm 4: backtest/compare.py (`python -m backtest.compare`): 10 chiến lược cùng giai đoạn 2018+ (HGB/logreg × 3 ngưỡng,
+  3 luật, mốc) → reports/compare_strategies.csv, equity_curves.csv, yearly_returns.csv.
+- Việc thêm 5: `python -m backtest.report_html` → backtest/reports/index.html (tự chứa, không thư viện ngoài): đường vốn thang log
+  4 chiến lược (chú giải, nhãn cuối đường, tooltip, số kiểu Việt Nam), bảng số liệu, so sánh, theo năm, độ nhạy phí; sáng/tối.
+  Kiểm tra bằng Edge không giao diện (chỉ DOM, không chụp ảnh): 0 lỗi JS, nhãn không tràn.
+- Gộp vào main (2160227). Toàn bộ: ruff sạch, pytest 63 pass (tests + backtest + signals), dbt ci 52 pass 1 warn.
+- Đề xuất 3 (Sora duyệt 22/12 15:17): `python -m backtest.nested` → reports/nested_threshold.md/.csv. Ngưỡng năm Y chọn trong
+  0,45-0,75 theo lợi nhuận TB/lệnh của lệnh ngoài mẫu đã đóng trước Y (tối thiểu 100 lệnh); đánh giá 2019-2026 (2018 chỉ để chọn).
+  HGB lồng: 217 lệnh, thắng 59%, +1,28%/lệnh, DD −21%, CAGR 4,0%; ngưỡng 0,70 (2019-22) rồi 0,75 (2023-26, chạm biên lưới).
+  Nhưng 209/217 lệnh rơi vào 2020-2022; 2023-2026 chỉ 8 lệnh, nên con số dựa trên ít lệnh, không đều theo năm.
+  Tiêu chí tổng lãi (để xem độ bền): HGB 1248 lệnh +0,24%; logreg lồng +0,89% (244 lệnh) nhưng theo tổng lãi thì âm.
+  So cùng giai đoạn: HGB ngưỡng cố định 0,55 (chọn khi đã biết) +0,31%; luật tốt nhất +0,08%; mốc −0,26%.
+  Báo cáo HTML: thêm "HGB ngưỡng lồng", mọi chiến lược tính từ 2019. Engine: chuẩn hoá ngày về ns (pandas 3), xử lý không có tín hiệu. 29 test xanh.
+- Đề xuất 2: `python -m backtest.hose_model` → reports/hose_model.md/.csv (+ mục mới trong index.html). Huấn luyện trên dòng HOSE đủ
+  thanh khoản (giá trị GD TB 20 phiên >= 10 tỉ, giá >= 5 000, không phiên KL 0 trong 20 phiên), chấm và backtest chỉ VN30 2019+.
+  AUC TB: HGB HOSE 0,533 vs VN30 0,521; logreg 0,534 vs 0,538. Ngưỡng lồng: HGB HOSE 304 lệnh +0,70%/lệnh DD −17%
+  vs HGB VN30 306 lệnh +1,10% DD −22%; logreg HOSE +0,47% vs VN30 +1,31% (184 lệnh). Kết luận: HOSE không thắng rõ;
+  giữ mô hình tín hiệu tối nay là HGB học trên VN30. walk_forward có thêm train_mask/test_mask. 31 test xanh.
+- Đề xuất 4: `python -m backtest.exits` → reports/atr_exits.md/.csv (+ mục trong index.html). Chốt lời/cắt lỗ theo ATR từ giá
+  đóng cửa S; D+2 chỉ dùng ATC (không tách sáng/chiều), từ D+3 xét mở cửa/cao/thấp, chạm cả hai thì cắt lỗ trước; lưới tp
+  {1;1,5;2;3;không} × sl {0,5;1;1,5;2;không} × giữ thêm {3;5}, kèm chọn lồng theo năm; đường vốn chia 3 + N phần (không đòn bẩy).
+  HGB ngưỡng lồng: bán ATC D+2 vẫn tốt nhất (CAGR 4,0% vs ≤ 2,4%). HGB p>=0,55: giữ lâu hơn, chốt lời xa, không cắt lỗ cho
+  CAGR 7,9% vs 5,1% (lồng), DD tương đương; chủ yếu do giữ lâu hơn (86% thoát vì hết hạn), dễ bị thiên lệch sống sót thổi phồng.
+  Cắt lỗ ATR không giúp ở cả hai nhóm. signals.tonight giữ luật bán ATC D+2, câu hold_rule và README trỏ tới atr_exits.md. 73 test xanh.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- (không có)
+- (không có) Xong Đề xuất 3, 2, 4 (Sora duyệt 22/12 15:17). Dừng theo quy tắc 14.
 
 ## Tiếp theo
-- Gộp A4 vào main. Sau đó Việc thêm 1: fct_daily_prices incremental (merge theo symbol, trade_date; dựng lại cả mã khi
-  ingested_at mới hơn vì giá điều chỉnh có thể ghi lại toàn bộ lịch sử), test full-refresh và incremental cho cùng kết quả.
+- Đề xuất 1: khi Phiên 1 có data/raw/universe/vn30_history.parquet và giao kèo cập nhật: thêm source + staging trong dbt,
+  lọc lệnh backtest theo thành phần rổ tại ngày tín hiệu, chạy lại các báo cáo.
+- Đề xuất 5 (lịch chạy hằng ngày) để sau, chờ Sora.
+- Chạy hằng ngày (tay): `python -m ingest.daily` → `cd dbt; dbt build` → `python -m signals.tonight` → `python -m backtest.report_html`.
+
+## Đề xuất (2, 3, 4 đã làm; 1 chờ dữ liệu Phiên 1; 5 để sau)
+1. Backtest không thiên lệch sống sót: dùng snapshots.snap_universe (bắt đầu từ 22/12/2026) và thêm lịch sử rổ VN30 từ
+   thông báo rà soát của HOSE (cần Phiên 1 tải và thêm vào giao kèo).
+2. Huấn luyện trên toàn HOSE (412 mã) rồi lọc VN30 khi ra tín hiệu: nhiều dữ liệu hơn, có thể ổn định AUC; cần lọc thanh khoản.
+3. Chọn ngưỡng xác suất bằng walk-forward lồng (ngưỡng chọn trên năm trước) để bỏ thiên lệch chọn ngưỡng trong báo cáo.
+4. Backtest riêng chốt lời/cắt lỗ theo ATR trong phiên chiều D+2 (hiện chỉ để tham khảo).
+5. Lịch chạy hằng ngày: sau ingest.daily chạy `dbt build` rồi `python -m signals.tonight` (có thể gắn vào Dagster của Phiên 1).
+6. Mới: cân nhắc cho signals.tonight dùng ngưỡng chọn lồng (hiện 0,75 cho HGB, rất ít tín hiệu) thay vì 0,55 cố định; và thử
+   biến thể giữ +3 phiên cho nhóm p >= 0,55 sau khi có lịch sử rổ VN30 (để loại thiên lệch sống sót). Chờ Sora quyết.
 
 ## Vướng mắc
-- Cần Phiên 1 (pytest.ini thuộc Phiên 1): thêm `backtest signals` vào `testpaths` để CI chạy test của Phiên 2
-  (hiện `testpaths = tests`; test Phiên 2 nằm trong backtest/tests và signals/tests). Chạy tay: `pytest backtest signals`.
+- (không có) Yêu cầu testpaths/CI cho test Phiên 2 đã được Phiên 1 xử lý (57b538d).

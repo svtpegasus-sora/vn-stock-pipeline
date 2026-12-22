@@ -43,7 +43,7 @@ def hold_rule(entry: pd.Timestamp, exit_: pd.Timestamp, tp: float, sl: float, ma
     return (f"Mua giá mở cửa {entry:%d/%m}, bỏ nếu mở cửa >= {max_entry:,.0f} (sát trần). "
             f"Bán ATC {exit_:%d/%m} (D+2) dù lời hay lỗ: giữ thêm khi đang lỗ không cải thiện kết quả quá khứ "
             f"(backtest/reports/hold_rule.md). Chốt lời tham khảo {tp:,.0f}, cắt lỗ tham khảo {sl:,.0f} "
-            f"(±ATR14), chưa backtest riêng.")
+            f"(±ATR14): trong backtest (backtest/reports/atr_exits.md) cắt lỗ theo ATR không cải thiện kết quả.")
 
 
 def score(prices: pd.DataFrame, cal: pd.DatetimeIndex, threshold: float = 0.55, top_k: int = 3,

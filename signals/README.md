@@ -11,8 +11,10 @@ Run after the day's prices are ingested (after 15:00) and `dbt build` (dbt/). It
 `marts.dim_symbol` and `marts.dim_trading_calendar` from `warehouse/dev.duckdb` (env `VN_STOCK_WAREHOUSE`), trains a
 HistGradientBoosting model (4 threads) on every label known so far and scores each VN30 symbol on the last session.
 
-How the model and rules were chosen: `backtest/reports/model_summary.md` (walk-forward by year vs rule baselines)
-and `backtest/reports/hold_rule.md` (hold or cut when losing).
+How the model and rules were chosen: `backtest/reports/model_summary.md` (walk-forward by year vs rule baselines),
+`nested_threshold.md` (threshold chosen per year from earlier years only), `hose_model.md` (training on liquid HOSE
+stocks did not clearly beat VN30-only training), `hold_rule.md` and `atr_exits.md` (holding losers longer and ATR
+stops did not improve results; selling at the ATC of D+2 stays the rule). Overview: `backtest/reports/index.html`.
 
 ## Trading convention
 - Signal date S: features use data up to and including the close of S.
@@ -34,8 +36,8 @@ rows of the latest signal_date ordered by rank (the Streamlit app reads this nam
 | is_signal | BOOLEAN | probability >= threshold and rank <= top_k (defaults 0.55 and 3) |
 | ref_price | DOUBLE | Close of S, VND (adjusted) |
 | atr14 | DOUBLE | Mean true range of the last 14 sessions, VND |
-| take_profit | DOUBLE | ref_price + 1.5 x atr14 (reference only, not backtested) |
-| stop_loss | DOUBLE | ref_price - 1.0 x atr14 (reference only, not backtested) |
+| take_profit | DOUBLE | ref_price + 1.5 x atr14 (reference only; see backtest/reports/atr_exits.md) |
+| stop_loss | DOUBLE | ref_price - 1.0 x atr14 (reference only; ATR stops did not improve past results) |
 | max_entry_price | DOUBLE | Skip the buy when D opens at or above this (ceiling ref x 1.07, with 0.5% tolerance) |
 | entry_date | DATE | Expected session D (next weekday; public holidays not known in advance) |
 | earliest_exit_date | DATE | Expected session D+2, first ATC where the shares can be sold |

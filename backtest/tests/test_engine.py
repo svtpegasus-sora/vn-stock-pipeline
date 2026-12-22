@@ -98,3 +98,9 @@ def test_summary_and_drawdown():
     assert s["n_trades"] == 3 and s["win_rate"] == pytest.approx(2 / 3)
     assert s["max_drawdown"] == pytest.approx(-0.06)
     assert s["final_equity"] == pytest.approx(1.03 * 0.94 * 1.03)
+
+
+def test_no_signals_gives_empty_trades():
+    trades, skipped = E.run(prices(), pd.DataFrame({"symbol": pd.Series(dtype=str), "signal_date": pd.Series(dtype="datetime64[ns]")}), CAL)
+    assert trades.empty and skipped.empty
+    assert E.summarize(trades)["n_trades"] == 0

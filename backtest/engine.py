@@ -47,13 +47,14 @@ class Params:
             raise ValueError("exit_after must be >= 2: shares bought on D can be sold from the ATC of D+2")
 
 
+NS = "datetime64[ns]"  # one resolution everywhere: merges on dates need matching units
 TRADE_COLUMNS = ["symbol", "signal_date", "entry_date", "exit_date", "entry_price", "exit_price", "shares",
                  "cost_basis", "proceeds", "pnl", "net_return", "gross_return"]
 
 
 def session_offsets(calendar: pd.Series | np.ndarray | list) -> pd.Series:
     """Map each session date to its index in the market calendar."""
-    cal = pd.DatetimeIndex(sorted(pd.to_datetime(pd.Series(calendar)).unique()))
+    cal = pd.DatetimeIndex(sorted(pd.to_datetime(pd.Series(calendar)).unique())).astype(NS)
     return pd.Series(np.arange(len(cal)), index=cal)
 
 
@@ -68,10 +69,10 @@ def run(prices: pd.DataFrame, signals: pd.DataFrame, calendar, params: Params = 
     idx = session_offsets(calendar)
     cal = idx.index
     p = prices.copy()
-    p["trade_date"] = pd.to_datetime(p["trade_date"])
+    p["trade_date"] = pd.to_datetime(p["trade_date"]).astype(NS)
     p = p.sort_values(["symbol", "trade_date"])
     s = signals.copy()
-    s["signal_date"] = pd.to_datetime(s["signal_date"])
+    s["signal_date"] = pd.to_datetime(s["signal_date"]).astype(NS)
     s = s.drop_duplicates(["symbol", "signal_date"])
 
     sig_pos = s["signal_date"].map(idx)
@@ -81,8 +82,9 @@ def run(prices: pd.DataFrame, signals: pd.DataFrame, calendar, params: Params = 
     entry_pos = sig_pos.astype(int) + 1
     exit_pos = entry_pos + params.exit_after
     n = len(cal)
-    s["entry_date"] = [cal[i] if i < n else pd.NaT for i in entry_pos]
-    s["planned_exit"] = [cal[i] if i < n else pd.NaT for i in exit_pos]
+    # pd.to_datetime keeps a datetime dtype even when there are no signals
+    s["entry_date"] = pd.to_datetime([cal[i] if i < n else pd.NaT for i in entry_pos]).astype(NS)
+    s["planned_exit"] = pd.to_datetime([cal[i] if i < n else pd.NaT for i in exit_pos]).astype(NS)
 
     skipped = []
 
