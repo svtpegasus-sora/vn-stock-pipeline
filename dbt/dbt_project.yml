@@ -1,0 +1,54 @@
+name: vn_stock
+version: "0.1.0"
+config-version: 2
+profile: vn_stock
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # 'parquet' reads the raw files under DATA_DIR; 'seed' reads dbt/seeds (CI, or before real data exists).
+  # Default: seed on target ci, parquet elsewhere. Override: dbt build --vars '{raw_mode: seed}'
+  raw_mode: "{{ 'seed' if target.name == 'ci' else 'parquet' }}"
+  # A date counts as a trading session when at least this share of listed symbols has a row on it.
+  calendar_min_share: 0.5
+  # HOSE daily price limit; moves beyond limit + tolerance are flagged (adjusted prices are not on the tick grid).
+  hose_price_limit: 0.07
+  price_limit_tolerance: 0.005
+
+models:
+  vn_stock:
+    +materialized: table
+    staging:
+      +schema: staging
+    marts:
+      +schema: marts
+
+seeds:
+  vn_stock:
+    +schema: raw_sample
+    sample_daily_prices:
+      +column_types:
+        symbol: varchar
+        trade_date: date
+        open: double
+        high: double
+        low: double
+        close: double
+        volume: bigint
+        is_adjusted: boolean
+        source: varchar
+        ingested_at: timestamptz
+    sample_universe:
+      +column_types:
+        symbol: varchar
+        grp: varchar
+        as_of: date

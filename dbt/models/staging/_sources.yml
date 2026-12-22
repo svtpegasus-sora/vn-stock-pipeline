@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Raw Parquet files written by Phiên 1 (contracts/raw_schema.md, v2). Root folder from env var DATA_DIR
+      (falls back to VN_STOCK_DATA, then D:/Projects/Stock/data).
+    tables:
+      - name: daily_prices
+        description: One row per symbol and session, adjusted prices in VND. Key (symbol, trade_date).
+        meta:
+          external_location: >-
+            read_parquet('{{ env_var("DATA_DIR", env_var("VN_STOCK_DATA", "D:/Projects/Stock/data")) | replace("\\", "/") }}/raw/daily_prices/*.parquet')
+      - name: universe
+        description: Current index memberships, one Parquet per group (VN30, HOSE). Columns symbol, grp, as_of.
+        meta:
+          external_location: >-
+            read_parquet('{{ env_var("DATA_DIR", env_var("VN_STOCK_DATA", "D:/Projects/Stock/data")) | replace("\\", "/") }}/raw/universe/*.parquet', union_by_name = true)

@@ -1,0 +1,18 @@
+# DBT_PROFILES_DIR=dbt. Relative paths are relative to the dbt/ folder (run dbt from there).
+vn_stock:
+  target: dev
+  outputs:
+    dev:
+      # one warehouse per worktree, never committed; rebuilt from the Parquet files under DATA_DIR
+      type: duckdb
+      path: "{{ env_var('VN_STOCK_WAREHOUSE', '../warehouse/dev.duckdb') }}"
+      threads: 4
+      settings:
+        threads: 4
+    ci:
+      # seeds only, nothing written to disk, no network
+      type: duckdb
+      path: ":memory:"
+      threads: 4
+      settings:
+        threads: 4
