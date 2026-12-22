@@ -11,14 +11,16 @@
 - M1: `ingest/store.py`, `ingest/symbols.py`, `ingest/backfill.py` + test (18 test xanh). Đã tải 30/30 mã từ 2015, 74 605 dòng,
   Parquet ở `D:\Projects\Stock\data\raw\daily_prices\`. Số phiên từng mã, điểm lạ và thiên lệch sống sót ghi trong docs/data-sources.md.
 
+- M2: `python -m ingest.daily` (tải gia tăng, cửa sổ chồng 10 ngày; lệch > 0,1% thì tải lại toàn bộ mã; đổi nguồn thì tải lại toàn bộ),
+  8 test không gọi mạng (26 test xanh). Chạy thật 22/12 13:40: 30/30 mã đã cập nhật, không báo điều chỉnh sai.
+
 ## Đang làm
-- M2: tải gia tăng hằng ngày.
+- M3: ứng dụng Streamlit.
 
 ## Tiếp theo
-- M2: viết `ingest/daily.py` (`python -m ingest.daily`): với mỗi mã đọc Parquet, tải từ (ngày cuối - 10 ngày) tới nay từ nguồn chính;
-  nếu giá các ngày chồng lấn lệch > 0,1% thì coi là có điều chỉnh mới và tải lại toàn bộ mã đó (dùng `backfill.fetch_rows` từ 2015);
-  nếu không thì nối thêm ngày mới, không trùng; log vào `data/logs/ingest.log`. Test với dữ liệu mẫu, không gọi mạng
-  (thêm ngày mới, chạy lại không đổi, phát hiện điều chỉnh, mã chưa có file thì tải toàn bộ).
+- M3: `app/streamlit_app.py` đọc `warehouse/dev.duckdb` (read_only): chọn mã, biểu đồ giá và chỉ báo từ bảng mart của Phiên 2
+  (xem progress/phien-2.md và dbt/ ở nhánh p2-dbt để biết tên bảng); trang Tín hiệu tối nay đọc bảng theo `signals/README.md`,
+  chưa có thì hiện thông báo. Logic truy vấn để trong `app/queries.py`, test bằng DuckDB tạm, không cần Streamlit.
 
 ## Vướng mắc
 - `python` mặc định trên máy là 3.14 (ngoài khoảng 3.10 đến 3.12). Đã có sẵn 3.12.10 qua `py -3.12`; dùng bản này cho `.venv`, không cài gì thêm. Sora muốn dùng bản khác thì báo.
