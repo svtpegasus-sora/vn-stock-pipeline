@@ -40,15 +40,17 @@
   Cột ghi ở signals/README.md. Luật giữ/cắt dựa trên `python -m backtest.hold_rule` (reports/hold_rule.md): giữ thêm khi lỗ
   không tốt hơn → bán ATC D+2 dù lời hay lỗ; chốt lời/cắt lỗ ±ATR chỉ để tham khảo. Lần chạy 22/12 (dữ liệu tới 21/12):
   không mã nào đạt p >= 0,55. 24 test xanh (backtest + signals).
+- Gộp mốc B vào main (8f9496f).
+- A4: mô tả cho mọi cột (model, seed, source); exposures streamlit_dashboard và tonight_signals; `dbt docs generate` xanh;
+  dbt/scripts/check_docs.py so catalog với YAML: 0 cột thiếu mô tả (11 bảng, 126 cột). dbt/README.md. dbt build không đụng schema signals.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
 - (không có)
 
 ## Tiếp theo
-- Gộp mốc B vào main (quy tắc 13).
-- A4: mô tả mọi cột (kiểm tra bằng script so manifest với catalog), exposure `streamlit_app` (phụ thuộc fct_daily_prices,
-  mart_indicators, mart_data_quality, dim_symbol) và `signals_tonight`, `dbt docs generate` chạy xanh.
+- Gộp A4 vào main. Sau đó Việc thêm 1: fct_daily_prices incremental (merge theo symbol, trade_date; dựng lại cả mã khi
+  ingested_at mới hơn vì giá điều chỉnh có thể ghi lại toàn bộ lịch sử), test full-refresh và incremental cho cùng kết quả.
 
 ## Vướng mắc
 - Cần Phiên 1 (pytest.ini thuộc Phiên 1): thêm `backtest signals` vào `testpaths` để CI chạy test của Phiên 2

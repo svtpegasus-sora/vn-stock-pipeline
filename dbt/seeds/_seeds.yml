@@ -1,0 +1,38 @@
+version: 2
+
+seeds:
+  - name: sample_daily_prices
+    description: >
+      Synthetic daily prices (dbt/scripts/make_sample_seed.py) with the raw contract's columns, used by target ci
+      and before real Parquet exists. 4 symbols, 300 sessions, with one duplicate key, one broken candle, one
+      zero-volume session and a 2-session suspension.
+    columns:
+      - name: symbol
+        description: Ticker.
+      - name: trade_date
+        description: Session date.
+      - name: open
+        description: Open price, VND.
+      - name: high
+        description: High price, VND.
+      - name: low
+        description: Low price, VND.
+      - name: close
+        description: Close price, VND.
+      - name: volume
+        description: Matched volume, shares.
+      - name: is_adjusted
+        description: Adjusted prices flag (true).
+      - name: source
+        description: Pretend source name.
+      - name: ingested_at
+        description: Pretend ingestion time (UTC).
+  - name: sample_universe
+    description: Synthetic universe lists for the seed symbols (VN30 and HOSE).
+    columns:
+      - name: symbol
+        description: Ticker.
+      - name: grp
+        description: Group name (VN30, HOSE).
+      - name: as_of
+        description: Date the list was taken.

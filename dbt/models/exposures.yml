@@ -1,0 +1,32 @@
+version: 2
+
+exposures:
+  - name: streamlit_dashboard
+    label: VN30 dashboard (Streamlit)
+    type: dashboard
+    maturity: medium
+    url: http://localhost:8501
+    description: >
+      app/streamlit_app.py: price chart with indicators per symbol and tonight's signals. Reads the warehouse
+      read_only; picks the price table by name (fct_daily_prices) and the signals view signals.signals_tonight
+      (written by python -m signals.tonight, see signals/README.md).
+    depends_on:
+      - ref('fct_daily_prices')
+      - ref('dim_symbol')
+    owner:
+      name: Phiên 1 (app)
+
+  - name: tonight_signals
+    label: Tonight's T+2 signals
+    type: ml
+    maturity: low
+    description: >
+      python -m signals.tonight: trains HistGradientBoosting on VN30 history and writes signals.signals_daily and
+      view signals.signals_tonight. Backtests: backtest/reports. Results come from past data and are not
+      investment advice.
+    depends_on:
+      - ref('fct_daily_prices')
+      - ref('dim_symbol')
+      - ref('dim_trading_calendar')
+    owner:
+      name: Phiên 2 (signals)

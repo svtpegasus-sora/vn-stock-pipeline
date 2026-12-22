@@ -11,8 +11,36 @@ sources:
         meta:
           external_location: >-
             read_parquet('{{ env_var("DATA_DIR", env_var("VN_STOCK_DATA", "D:/Projects/Stock/data")) | replace("\\", "/") }}/raw/daily_prices/*.parquet')
+        columns:
+          - name: symbol
+            description: Ticker, upper case.
+          - name: trade_date
+            description: Session date (Vietnam calendar).
+          - name: open
+            description: Adjusted open, VND.
+          - name: high
+            description: Adjusted high, VND (may not cover open/close in raw).
+          - name: low
+            description: Adjusted low, VND (may not cover open/close in raw).
+          - name: close
+            description: Adjusted close, VND.
+          - name: volume
+            description: Matched volume, shares.
+          - name: is_adjusted
+            description: Prices adjusted backward for corporate actions.
+          - name: source
+            description: API the row came from.
+          - name: ingested_at
+            description: When the downloader wrote the row (UTC).
       - name: universe
         description: Current index memberships, one Parquet per group (VN30, HOSE). Columns symbol, grp, as_of.
         meta:
           external_location: >-
             read_parquet('{{ env_var("DATA_DIR", env_var("VN_STOCK_DATA", "D:/Projects/Stock/data")) | replace("\\", "/") }}/raw/universe/*.parquet', union_by_name = true)
+        columns:
+          - name: symbol
+            description: Ticker.
+          - name: grp
+            description: Group name (VN30, HOSE).
+          - name: as_of
+            description: Date the list was taken.
