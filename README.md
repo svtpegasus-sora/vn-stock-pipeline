@@ -58,6 +58,15 @@ ruff check .
 
 Logs go to `<VN_STOCK_DATA>\logs\ingest.log`. Exit code is 1 if any symbol failed.
 
+### Scheduling and orchestration
+
+- **Windows Task Scheduler** (production): task `VnStock_DailyIngest` runs `python -m ingest.run_all` (prices for every
+  stored symbol, then the foreign-flow snapshot) at 16:00 Vietnam time on weekdays, only while the user is logged on.
+  Disable: `schtasks /Change /TN VnStock_DailyIngest /DISABLE`; remove: `schtasks /Delete /TN VnStock_DailyIngest /F`.
+- **Dagster** (optional, `pip install -r requirements-orchestration.txt`): `dagster dev -m orchestration.definitions`
+  shows the asset graph (universe → prices → foreign flows → dbt models) with run history. Its schedule exists but is
+  off by default so it never duplicates the Windows task.
+
 ## Demo
 
 ![FPT: adjusted close with SMA20/SMA50, volume and RSI14](docs/img/demo.png)
@@ -80,12 +89,13 @@ anomalies found are listed in [docs/data-sources.md](docs/data-sources.md).
   (`data/` is git-ignored; CI uses synthetic seeds).
 - **Calendar**: "closed session" means after 15:00 Vietnam time by the machine's clock; holidays are inferred from the
   data, not from an exchange calendar.
-- **Daily bars only**: no intraday data, no foreign-investor flows yet.
+- **Daily bars only**: no intraday data. Foreign-investor flows are snapshotted daily from 22 Dec 2026 on; no earlier history.
 
 ## Repository layout
 
 ```
-ingest/      downloader: http session, source parsers, backfill, daily
+ingest/      downloader: http session, source parsers, backfill, daily, universe, foreign flows
+orchestration/  Dagster assets and job
 contracts/   raw data contract (Parquet schema and guarantees)
 app/         Streamlit app and its read-only queries
 dbt/         dbt-duckdb project (transformation workstream)

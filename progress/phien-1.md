@@ -39,18 +39,26 @@
 - Ảnh demo (Sora cho phép chụp bằng trình duyệt không giao diện): `docs/img/demo.png` (FPT, 2 năm), chụp bằng `app/screenshot.py`
   qua Edge có sẵn (Playwright, không tải trình duyệt). Đã xem lại ảnh: đủ chỉ số và 3 biểu đồ. README đã gắn ảnh.
 
+- Sora đồng ý 3 đề xuất (22/12 14:34):
+  - Khối ngoại: `ingest/foreign.py` (bảng giá Vietcap, lô 50 mã/lần gọi, chỉ ghi khi phiên đã đóng), giao kèo v3
+    (`data/raw/foreign_flows/<ngày>.parquet`), 4 test. Lịch sử bắt đầu từ lần chạy đầu.
+  - Task Scheduler `VnStock_DailyIngest`: T2 đến T6 16:00, chỉ khi Sora đăng nhập, quyền thường, tối đa 2 giờ; chạy
+    `wt-p1\.venv\Scripts\pythonw.exe -m ingest.run_all` (giá 412 mã rồi khối ngoại), log `D:\Projects\Stock\data\logs\ingest.log`.
+    Tắt: `schtasks /Change /TN VnStock_DailyIngest /DISABLE`. Không đụng SoiChip_DangVideo.
+  - Dagster: `orchestration/definitions.py` (asset hose_universe → raw_daily_prices → foreign_flows, tự thêm model dbt khi có
+    `dbt/target/manifest.json`; lịch Dagster tắt sẵn để không chạy trùng Task Scheduler), `requirements-orchestration.txt`, 2 test.
+    .venv wt-p1 giờ khoảng 1,2 GB.
+
 ## Đang làm
-- (không có) Đã xong M0 đến M5 và các Việc thêm làm được mà không cần Sora quyết. Dừng theo quy tắc 14.
+- Phiên 1 tạm xong. Phiên này chuyển sang làm Phiên 2 (wt-p2) theo lời Sora.
 
 ## Tiếp theo
-- Chờ Sora quyết một trong các đề xuất dưới đây (mục Đề xuất); không tự mở rộng phạm vi.
-- Việc định kỳ nếu Sora muốn: `python -m ingest.daily` sau 15:00 mỗi ngày giao dịch (khoảng 21 phút cho 412 mã).
+- Kiểm tra lần chạy đầu của `VnStock_DailyIngest` (22/12 16:00): đọc `data/logs/ingest.log`, có `run_all done` và file
+  `data/raw/foreign_flows/2026-12-22.parquet`.
+- Khi Phiên 2 có `dbt/`: chạy `dbt parse` để Dagster thấy model dbt; kiểm tra `dagster dev -m orchestration.definitions`.
 
 ## Đề xuất
-1. Khối ngoại: chụp bảng giá hằng ngày (chi tiết ở docs/data-sources.md), thêm vào giao kèo v3.
-2. Lịch chạy: một tác vụ Task Scheduler gọi `ingest.daily` lúc 15:30 các ngày thường (cần Sora cho phép tạo tác vụ trên Windows).
-3. Dagster (Việc thêm 4): bọc backfill/daily/dbt thành asset; thêm phụ thuộc khá lớn (dagster, dagster-webserver, dagster-dbt).
-5. Lịch sử thành phần VN30 (từ thông báo rà soát của HOSE) để giảm thiên lệch sống sót khi backtest.
+- Lịch sử thành phần VN30 (từ thông báo rà soát của HOSE) để giảm thiên lệch sống sót khi backtest.
 
 ## Vướng mắc
 - Báo Phiên 2: giao kèo lên v2. `daily_prices/` sẽ có ~412 mã HOSE, cần lọc theo `data/raw/universe/VN30.parquet` nếu chỉ muốn VN30.

@@ -3,6 +3,7 @@
 Owner: Phiên 1 (`ingest/`). Consumers: Phiên 2 (dbt), `app/`. Changes to this file are announced in
 `progress/phien-1.md` and need a new `contract_version` line below.
 
+contract_version: 3 (2026-12-22): foreign-flow snapshots added (`raw/foreign_flows/`).
 contract_version: 2 (2026-12-22): `daily_prices` may hold symbols beyond VN30; universe files added.
 contract_version: 1 (2026-12-22)
 
@@ -45,5 +46,23 @@ contract_version: 1 (2026-12-22)
   longer match the source, it rewrites that symbol's whole history (new `ingested_at` for every row).
   Downstream models must not assume old rows are immutable.
 
+## Foreign flows (v3)
+- `D:\Projects\Stock\data\raw\foreign_flows\<YYYY-MM-DD>.parquet`, one file per closed session, replaced atomically.
+  Read all with `read_parquet('<root>/raw/foreign_flows/*.parquet')`. Written by `python -m ingest.foreign` (daily job).
+- History starts 2026-12-22 (first run); there is no backfill. Missing days = the job did not run that day.
+- Key `(symbol, trade_date)` unique. Source `vietcap_board`; values are the session totals shown after the close.
+
+| Column | Parquet type | Null | Meaning |
+|---|---|---|---|
+| symbol | string | no | Ticker |
+| trade_date | date32 | no | Session the board showed |
+| foreign_buy_volume / foreign_sell_volume | int64 | yes | Shares bought / sold by foreign investors (matched, whole session) |
+| foreign_buy_value / foreign_sell_value | double | yes | VND |
+| current_room | int64 | yes | Shares foreigners may still buy |
+| total_room | int64 | yes | Foreign ownership limit in shares |
+| listed_share | int64 | yes | Listed shares |
+| source | string | no | `vietcap_board` |
+| ingested_at | timestamp (us, UTC) | no | Snapshot time |
+
 ## Not in this contract (yet)
-- Unadjusted prices, foreign flows, index values, VN30 membership history.
+- Unadjusted prices, foreign-flow history before 2026-12-22, index values, VN30 membership history.

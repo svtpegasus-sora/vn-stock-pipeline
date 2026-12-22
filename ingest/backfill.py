@@ -59,9 +59,10 @@ def run(symbols, session, now: datetime, write=write_symbol, start: date = START
 
 def setup_logging():
     (DATA_ROOT / "logs").mkdir(parents=True, exist_ok=True)
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s",
-                        handlers=[logging.StreamHandler(),
-                                  logging.FileHandler(DATA_ROOT / "logs" / "ingest.log", encoding="utf-8")])
+    handlers = [logging.FileHandler(DATA_ROOT / "logs" / "ingest.log", encoding="utf-8")]
+    if sys.stderr is not None:          # pythonw (Task Scheduler) has no console
+        handlers.append(logging.StreamHandler())
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", handlers=handlers)
 
 
 def resolve(argv, root=DATA_ROOT) -> list[str]:
