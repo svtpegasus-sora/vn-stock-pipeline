@@ -100,11 +100,14 @@
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- (không có) Xong Đề xuất 1 và 6. Dừng theo quy tắc 14, chờ Sora.
+- Đề xuất 7 (Sora đồng ý 22/12 16:43): so cấu hình tín hiệu tối nay (backtest/tonight_config.py), đổi mặc định nếu tốt hơn.
+  Luật quyết định đặt trước: HOSE chỉ dùng nếu cả lợi nhuận TB/lệnh sau phí và CAGR cao hơn bản hiện tại (VN30, ngưỡng lồng,
+  rổ theo thời gian, 2019+); ATR chỉ dùng nếu biến thể chọn lồng có CAGR cao hơn bán ATC D+2 với mô hình được chọn.
+- Đề xuất 5: Phiên 1 làm lịch chạy; Phiên 2 chỉ ghi lệnh và thứ tự chạy trong signals/README.md.
 
 ## Tiếp theo
-- Chờ Sora quyết các đề xuất còn lại (5, 7 ở mục Đề xuất).
-- Chạy hằng ngày (tay): `python -m ingest.daily` → `cd dbt; dbt build` → `python -m signals.tonight`; báo cáo: `python -m backtest.refresh`.
+- Viết tonight_config.py (A: VN30; B: HOSE đủ thanh khoản; mỗi cái ATC D+2 và ATR lồng), báo cáo reports/tonight_config.md.
+- Áp quyết định vào signals.tonight (nếu có), README (cấu hình + thứ tự chạy), báo cáo HTML, test, commit, gộp main.
 
 ## Đề xuất (1, 2, 3, 4, 6 đã làm; 5 để sau; 7 chờ Sora)
 1. Backtest không thiên lệch sống sót: dùng snapshots.snap_universe (bắt đầu từ 22/12/2026) và thêm lịch sử rổ VN30 từ
