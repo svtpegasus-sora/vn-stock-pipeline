@@ -103,6 +103,9 @@
   `dbt/seeds/sample_daily_prices.csv` là giá thật: thật ra là số tự tạo (dbt/scripts/make_sample_seed.py, seed 42; so với
   Parquet thật FPT 02/06/2025 đóng 86 842, file mẫu 96 400), chỉ có một phiên bản trong lịch sử. CSV ở backtest/reports chỉ
   là số tổng hợp và đường vốn, không có giá từng mã. Không cần sửa hay viết lại lịch sử. Chờ Sora tạo repo trống để đẩy.
+- 22/12 Đẩy lên GitHub (Sora tạo repo trống công khai svtpegasus-sora/vn-stock-pipeline và nhắn "Đã tạo repo"): remote
+  `origin`, đẩy nhánh `main` (305c829). CI lần đầu trên GitHub Actions: xanh. Chỉ đẩy `main`; p1-data, p2-dbt ở máy.
+  Commit này (ghi nhật ký) chưa đẩy: lần đẩy sau cần Sora đồng ý.
 
 ## Đang làm
 - Không có. Lần chạy tự động kế tiếp (lần đầu có dbt và tín hiệu): 23/12 16:00.
