@@ -49,7 +49,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     fees = [float(x) for x in a.fees.split(",")]
     with connect() as con:
-        prices = load_prices(con, "VN30")
+        prices = load_prices(con)
         cal = load_calendar(con)
     res = sensitivity(prices, cal, fees)
     REPORTS.mkdir(exist_ok=True)

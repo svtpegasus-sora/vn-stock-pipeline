@@ -2,8 +2,9 @@
 
     python -m signals.tonight [--threshold 0.55] [--top-k 3] [--dry-run]
 
-Trains HistGradientBoosting on every label known so far (VN30), scores each symbol's row on the last market
-session S (data up to S's close) and writes signals.signals_daily (one row per symbol and signal date; a rerun
+Trains HistGradientBoosting on every label known so far (point-in-time VN30: rows of symbols that were in the
+index on that day, including former members), scores each current member's row on the last market session S
+(data up to S's close) and writes signals.signals_daily (one row per symbol and signal date; a rerun
 replaces that date) plus view signals.signals_tonight (latest date). Columns: signals/README.md.
 Results come from past data and are not investment advice.
 """
@@ -43,7 +44,8 @@ def hold_rule(entry: pd.Timestamp, exit_: pd.Timestamp, tp: float, sl: float, ma
     return (f"Mua giá mở cửa {entry:%d/%m}, bỏ nếu mở cửa >= {max_entry:,.0f} (sát trần). "
             f"Bán ATC {exit_:%d/%m} (D+2) dù lời hay lỗ: giữ thêm khi đang lỗ không cải thiện kết quả quá khứ "
             f"(backtest/reports/hold_rule.md). Chốt lời tham khảo {tp:,.0f}, cắt lỗ tham khảo {sl:,.0f} "
-            f"(±ATR14): trong backtest (backtest/reports/atr_exits.md) cắt lỗ theo ATR không cải thiện kết quả.")
+            f"(±ATR14): backtest (backtest/reports/atr_exits.md) cho thấy thoát theo ATR giảm sụt giảm nhưng lợi nhuận "
+            f"năm không cải thiện ổn định, nên chưa dùng.")
 
 
 def score(prices: pd.DataFrame, cal: pd.DatetimeIndex, threshold: float = 0.55, top_k: int = 3,
@@ -114,7 +116,7 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true", help="print only, do not write to the warehouse")
     a = ap.parse_args(argv)
     with connect() as con:
-        prices = load_prices(con, "VN30")
+        prices = load_prices(con)  # point-in-time VN30
         cal = load_calendar(con)
     df = score(prices, cal, a.threshold, a.top_k)
     if not a.dry_run:

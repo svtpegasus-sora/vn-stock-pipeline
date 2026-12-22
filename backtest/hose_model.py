@@ -1,4 +1,4 @@
-"""Train on every liquid HOSE stock, signal VN30 only; compare with the VN30-only model.
+"""Train on every liquid HOSE stock, signal point-in-time VN30 only; compare with the VN30-only model.
 
     python -m backtest.hose_model [--min-value 10e9] [--min-price 5000]
 
@@ -34,7 +34,8 @@ def make_hose_dataset(prices: pd.DataFrame, vn30: set[str], min_value: float, mi
     """Features + labels for all symbols; market features over liquid rows; columns is_liquid, is_vn30."""
     f = add_features(prices)
     f["is_liquid"] = liquid_mask(f, min_value, min_price)
-    f["is_vn30"] = f["symbol"].isin(vn30)
+    # VN30 rows: point-in-time membership when the loader provides it, else today's list
+    f["is_vn30"] = f["in_vn30_pit"].astype(bool) if "in_vn30_pit" in f else f["symbol"].isin(vn30)
     mkt = add_market_features(f[f["is_liquid"]])[["symbol", "trade_date", "mkt_ret_1", "mkt_ret_5", "mkt_breadth_ma20"]]
     days = mkt.drop_duplicates("trade_date").set_index("trade_date")[["mkt_ret_1", "mkt_ret_5", "mkt_breadth_ma20"]]
     f = f.join(days, on="trade_date")
@@ -56,7 +57,7 @@ def main(argv=None):
     with connect() as con:
         prices = load_prices(con, "HOSE")
         cal = load_calendar(con)
-        vn30 = {r[0] for r in con.execute("select symbol from marts.dim_symbol where in_vn30").fetchall()}
+        vn30 = {r[0] for r in con.execute("select symbol from marts.dim_symbol where ever_in_vn30").fetchall()}
     params = E.Params()
     d = make_hose_dataset(prices, vn30, a.min_value, a.min_price, params)
     vn30_rows = d["is_vn30"]
@@ -98,7 +99,8 @@ def main(argv=None):
         f"giá >= {a.min_price:,.0f} đồng, không có phiên khối lượng 0 trong 20 phiên ({liquid_share:.0%} số dòng từ "
         f"{eval_start.year} đạt). Cả hai mô hình được chấm trên cùng các dòng VN30; đặc trưng thị trường tính trên các mã "
         "HOSE đạt thanh khoản. 'nested' là ngưỡng chọn lồng (không thiên lệch chọn ngưỡng); 'fixed' là ngưỡng cố định "
-        "chọn khi đã biết kết quả. Danh sách HOSE là các mã còn niêm yết hôm nay (thiên lệch sống sót).", "",
+        "chọn khi đã biết kết quả. Dòng VN30 là VN30 theo thời gian (thuộc rổ vào ngày tín hiệu). Tập huấn luyện HOSE là "
+        "các mã còn niêm yết hôm nay cộng các mã từng thuộc VN30 (phần HOSE vẫn có thiên lệch sống sót).", "",
         "## Kết quả trên VN30", "", fmt(show), "",
         "## AUC ngoài mẫu trên VN30 theo năm", "", auc_piv.to_markdown(floatfmt=".3f"), "",
         "AUC trung bình các năm: " + ", ".join(f"{c} {v:.3f}" for c, v in auc_piv.mean().items()) + ".", ""])

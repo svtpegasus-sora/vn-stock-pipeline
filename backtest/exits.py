@@ -119,6 +119,21 @@ def nested_variant(by_variant: dict[str, pd.DataFrame], min_trades: int = 100) -
     return pd.concat(picked, ignore_index=True), pd.DataFrame(rows)
 
 
+def conclusion(full: pd.DataFrame) -> list[str]:
+    """One sentence per signal set: baseline vs the nested (honest) variant, and the best grid variant in hindsight."""
+    out = []
+    for name, g in full.groupby("signals", sort=False):
+        b = g[g["variant"] == "ATC D+2 (baseline)"].iloc[0]
+        n = g[g["variant"] == "lồng (chọn mỗi năm)"].iloc[0]
+        best = g[~g["variant"].isin(["ATC D+2 (baseline)", "lồng (chọn mỗi năm)"])].sort_values("cagr").iloc[-1]
+        verdict = "tốt hơn" if n["cagr"] > b["cagr"] else "kém hơn"
+        out.append(f"- {name}: bán ATC D+2 có CAGR {b['cagr']:.2%}, sụt giảm lớn nhất {b['max_drawdown']:.0%}; biến thể chọn lồng "
+                   f"mỗi năm (không thiên lệch) CAGR {n['cagr']:.2%} ({verdict}), sụt giảm {n['max_drawdown']:.0%}, giữ trung bình "
+                   f"{n['avg_hold_sessions']:.1f} phiên. Biến thể tốt nhất khi đã biết kết quả: {best['variant']} "
+                   f"(CAGR {best['cagr']:.2%}, sụt giảm {best['max_drawdown']:.0%}).")
+    return out
+
+
 def main():
     from backtest.data import connect, load_calendar, load_prices
     from backtest.features import add_features
@@ -127,7 +142,7 @@ def main():
     from backtest.run_rules import DISCLAIMER, fmt
 
     with connect() as con:
-        prices = load_prices(con, "VN30")
+        prices = load_prices(con)
         cal = load_calendar(con)
     params = E.Params()
     pred = walk_forward(make_dataset(prices, params.costs, params.exit_after), 2018)
@@ -180,13 +195,9 @@ def main():
                       + ", ".join(f"{k} {v:.0%}" for k, v in reasons.items()) + ".", ""]
     full = pd.concat(allrows, ignore_index=True)
     full.to_csv(REPORTS / "atr_exits.csv", index=False)
-    lines += ["## Kết luận", "",
-              "Tính theo vốn bị chiếm (CAGR, đường vốn chia theo số phiên giữ), cắt lỗ theo ATR không cải thiện kết quả ở "
-              "cả hai nhóm lệnh. Với nhóm HGB ngưỡng lồng, bán ATC D+2 vẫn tốt nhất. Với nhóm rộng HGB p >= 0,55, giữ lâu "
-              "hơn (tới +3 đến +5 phiên, chốt lời xa, không cắt lỗ) cho CAGR cao hơn, chủ yếu do giữ lâu hơn, và kết quả này "
-              "dễ bị thiên lệch sống sót thổi phồng. signals.tonight giữ luật bán ATC D+2.", ""]
+    lines += ["## Kết luận (sinh từ số liệu)", ""] + conclusion(full) + [""]
     (REPORTS / "atr_exits.md").write_text("\n".join(lines), encoding="utf-8")
-    print("\n".join(lines[-3:]))
+    print("\n".join(conclusion(full)))
 
 
 if __name__ == "__main__":

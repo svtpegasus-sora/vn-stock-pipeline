@@ -79,24 +79,40 @@
   stg_universe lọc grp not null; stg_vn30_history; marts.dim_vn30_membership (79 khoảng, 71 mã, số phiên, ngày giá đầu/cuối);
   dim_symbol.ever_in_vn30. Test: đúng 30 mã mỗi phiên (3 với seed), không chồng khoảng, thành viên có giá (warn, so từ 5/1/2015):
   tất cả qua. dev 64 pass 2 warn cũ; ci 65 pass 1 warn; check_docs 0 thiếu.
+- Đề xuất 1, phần backtest: vũ trụ mặc định "VN30_PIT" (backtest/data.py): giá của 71 mã từng thuộc VN30 + cột in_universe
+  (thuộc rổ ngày đó). Tín hiệu, dòng huấn luyện và đặc trưng thị trường chỉ dùng dòng thuộc rổ ngày tín hiệu; nhãn và lệnh bán
+  vẫn dùng giá sau khi mã rời rổ. hose_model chấm VN30 theo thời gian; signals.tonight huấn luyện theo rổ thời gian, chấm 30 mã
+  hiện tại. `python -m backtest.refresh` chạy lại mọi báo cáo (~2 phút); mới: reports/survivorship.md (rổ hôm nay vs theo thời gian).
+  Kết quả VN30_PIT, tín hiệu 2019+ (quá khứ, không phải lời khuyên đầu tư):
+  - HGB ngưỡng lồng: 206 lệnh, thắng 55%, +0,29%/lệnh (rổ hôm nay: +1,28%), DD −18%, CAGR 0,9%.
+  - HGB p>=0,55: −0,09%/lệnh (rổ hôm nay +0,31%); logreg lồng −1,23% (rổ hôm nay +0,89%); luật tốt nhất −0,06%; mốc −0,34%.
+    Thiên lệch sống sót thổi phồng 0,1 đến 2 điểm %/lệnh.
+  - Phí: HGB p>=0,55 hòa vốn khoảng phí 0,1%/chiều.
+  - HOSE: HGB học trên HOSE (ngưỡng lồng) +1,14%/lệnh, DD −13%, CAGR 4,5% vs học trên VN30 +0,83%, DD −20%, CAGR 3,4%
+    (cùng đặc trưng thị trường HOSE): với rổ theo thời gian, HOSE nhỉnh hơn.
+  - ATR (kết luận giờ sinh từ số liệu): thoát theo ATR chọn lồng giảm DD rõ (−18% → −7%; −48% → −23%) nhưng CAGR lẫn lộn
+    (0,9% → 0,4%; −6,4% → −1,4%). Giữ lệnh lỗ thêm vẫn không giúp. signals.tonight giữ luật bán ATC D+2, sửa câu hold_rule.
+  86 test xanh; tín hiệu 22/12: không mã nào đạt p >= 0,55.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- Đề xuất 1 (Sora giao 22/12 sau khi Phiên 1 xong giao kèo v4): lọc lệnh backtest theo thành phần rổ VN30 tại ngày tín hiệu.
+- (không có) Xong Đề xuất 1. Dừng theo quy tắc 14, chờ Sora.
 
 ## Tiếp theo
-- backtest: universe "VN30_PIT" (mọi mã từng thuộc rổ + cột in_universe theo ngày); dataset/tín hiệu chỉ dòng thuộc rổ ngày S;
-  chạy lại mọi báo cáo; reports/survivorship.md so rổ hiện tại vs rổ theo thời gian.
+- Chờ Sora quyết các đề xuất còn lại (5, 6, 7 ở mục Đề xuất).
+- Chạy hằng ngày (tay): `python -m ingest.daily` → `cd dbt; dbt build` → `python -m signals.tonight`; báo cáo: `python -m backtest.refresh`.
 
-## Đề xuất (2, 3, 4 đã làm; 1 chờ dữ liệu Phiên 1; 5 để sau)
+## Đề xuất (1, 2, 3, 4 đã làm; 5 để sau; 6, 7 chờ Sora)
 1. Backtest không thiên lệch sống sót: dùng snapshots.snap_universe (bắt đầu từ 22/12/2026) và thêm lịch sử rổ VN30 từ
    thông báo rà soát của HOSE (cần Phiên 1 tải và thêm vào giao kèo).
 2. Huấn luyện trên toàn HOSE (412 mã) rồi lọc VN30 khi ra tín hiệu: nhiều dữ liệu hơn, có thể ổn định AUC; cần lọc thanh khoản.
 3. Chọn ngưỡng xác suất bằng walk-forward lồng (ngưỡng chọn trên năm trước) để bỏ thiên lệch chọn ngưỡng trong báo cáo.
 4. Backtest riêng chốt lời/cắt lỗ theo ATR trong phiên chiều D+2 (hiện chỉ để tham khảo).
 5. Lịch chạy hằng ngày: sau ingest.daily chạy `dbt build` rồi `python -m signals.tonight` (có thể gắn vào Dagster của Phiên 1).
-6. Mới: cân nhắc cho signals.tonight dùng ngưỡng chọn lồng (hiện 0,75 cho HGB, rất ít tín hiệu) thay vì 0,55 cố định; và thử
-   biến thể giữ +3 phiên cho nhóm p >= 0,55 sau khi có lịch sử rổ VN30 (để loại thiên lệch sống sót). Chờ Sora quyết.
+6. signals.tonight: với rổ theo thời gian, ngưỡng cố định 0,55 âm sau phí (−0,09%/lệnh); ngưỡng chọn lồng (hiện 0,70) dương
+   (+0,29%/lệnh, ít lệnh). Đề xuất đổi mặc định sang ngưỡng lồng, cập nhật mỗi lần chạy. Chờ Sora quyết.
+7. signals.tonight học trên HOSE đủ thanh khoản (với rổ theo thời gian nhỉnh hơn học trên VN30: +1,14% vs +0,83%/lệnh, DD thấp hơn)
+   và cân nhắc thoát theo ATR (giảm sụt giảm khoảng một nửa). Chờ Sora quyết.
 
 ## Vướng mắc
 - (không có) Yêu cầu testpaths/CI cho test Phiên 2 đã được Phiên 1 xử lý (57b538d).

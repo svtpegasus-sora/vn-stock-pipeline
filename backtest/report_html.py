@@ -143,11 +143,12 @@ def build(summary: pd.DataFrame, trades: dict, eq: pd.DataFrame, n_symbols: int,
     parts = [
         "<!DOCTYPE html><html lang='vi'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>",
         "<title>Backtest T+2 VN30</title><style>", CSS, "</style></head><body><main class='viz-root'>",
-        "<h1>Backtest tín hiệu T+2 trên VN30</h1>",
+        "<h1>Backtest tín hiệu T+2 trên VN30 (thành phần rổ theo thời gian)</h1>",
         f"<div class='sub'>{n_symbols} mã, giai đoạn kiểm tra {html.escape(period)}. Tạo lúc {dt.datetime.now():%d/%m/%Y %H:%M}.</div>",
         f"<div class='disc'>{html.escape(DISCLAIMER)}</div>",
         "<p class='note'>Tín hiệu dùng dữ liệu tới hết phiên S; mua giá mở cửa phiên kế tiếp D, bán ATC phiên D+2; phí 0,15% mỗi chiều, "
-        "thuế bán 0,1%, lô 100, bỏ lệnh khi mở cửa chạm trần. Mô hình huấn luyện walk-forward theo năm, ngưỡng chọn lồng.</p>",
+        "thuế bán 0,1%, lô 100, bỏ lệnh khi mở cửa chạm trần. Mô hình huấn luyện walk-forward theo năm, ngưỡng chọn lồng. "
+        "Chỉ tín hiệu khi mã thuộc rổ VN30 vào ngày tín hiệu (lịch sử rổ từ thông báo HOSE, từ 28/07/2014).</p>",
         "<h2>Đường vốn (thang log, bắt đầu 1,0)</h2>",
         "<p class='note'>Vốn chia 3 phần; mỗi ngày vào lệnh dùng một phần, chia đều cho các mã được chọn.</p>",
         f"<div class='legend'>{legend}</div><div id='chart'></div>",
@@ -165,6 +166,14 @@ def build(summary: pd.DataFrame, trades: dict, eq: pd.DataFrame, n_symbols: int,
         f = f[["fee_per_side", "strategy", "n_trades", "win_rate", "avg_net_return", "max_drawdown", "cagr"]]
         f = f.rename(columns={"fee_per_side": "phí mỗi chiều %"})
         parts += ["<h2>Độ nhạy theo phí</h2>", table_html(f)]
+    surv = REPORTS / "survivorship.csv"
+    if surv.exists():
+        v = pd.read_csv(surv)
+        v = v[["strategy", "universe", "n_symbols", "n_trades", "win_rate", "avg_net_return", "max_drawdown", "cagr"]]
+        parts += ["<h2>Thiên lệch sống sót: rổ hôm nay so với rổ theo thời gian</h2>",
+                  "<p class='note'>VN30 = 30 mã hôm nay áp cho quá khứ; VN30_PIT = mã thuộc rổ vào ngày tín hiệu (lịch sử rổ "
+                  "từ thông báo HOSE, gồm mã đã rời rổ). Các phần khác của báo cáo dùng VN30_PIT. Chi tiết: "
+                  "backtest/reports/survivorship.md.</p>", table_html(v.sort_values(["strategy", "universe"]))]
     hose = REPORTS / "hose_model.csv"
     if hose.exists():
         h = pd.read_csv(hose)
@@ -182,8 +191,7 @@ def build(summary: pd.DataFrame, trades: dict, eq: pd.DataFrame, n_symbols: int,
         x = x[["signals", "variant", "avg_hold_sessions", "n_trades", "win_rate", "avg_net_return", "max_drawdown", "cagr"]]
         parts += ["<h2>Chốt lời / cắt lỗ theo ATR</h2>",
                   "<p class='note'>Mốc, biến thể chọn lồng mỗi năm và 3 biến thể có CAGR cao nhất (chọn khi đã biết kết quả). "
-                  "Đường vốn chia 3 + N phần theo số phiên giữ thêm. Cắt lỗ theo ATR không cải thiện kết quả; giữ lâu hơn "
-                  "chỉ giúp nhóm tín hiệu rộng (p ≥ 0,55) và dễ bị thiên lệch sống sót thổi phồng. Chi tiết: "
+                  "Đường vốn chia 3 + N phần theo số phiên giữ thêm. Kết luận sinh từ số liệu: "
                   "backtest/reports/atr_exits.md.</p>", table_html(x)]
     parts += ["<h2>Giữ hay cắt khi đang lỗ</h2><p class='note'>Xem backtest/reports/hold_rule.md: giữ thêm tới D+3 hay D+5 "
               "không cải thiện kết quả một cách đáng tin, nên luật là bán ATC D+2.</p>",
@@ -194,7 +202,7 @@ def build(summary: pd.DataFrame, trades: dict, eq: pd.DataFrame, n_symbols: int,
 
 def main():
     with connect() as con:
-        prices = load_prices(con, "VN30")
+        prices = load_prices(con)
         cal = load_calendar(con)
     summary, trades, eq = run_all(prices, cal, E.Params())
     REPORTS.mkdir(exist_ok=True)

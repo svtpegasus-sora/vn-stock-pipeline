@@ -69,7 +69,7 @@ def yearly_returns(trades: dict) -> pd.DataFrame:
 
 def main():
     with connect() as con:
-        prices = load_prices(con, "VN30")
+        prices = load_prices(con)
         cal = load_calendar(con)
     summary, trades, eq = run_all(prices, cal)
     REPORTS.mkdir(exist_ok=True)

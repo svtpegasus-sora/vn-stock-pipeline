@@ -37,8 +37,10 @@ REPORTS = Path(__file__).resolve().parent / "reports"
 
 
 def add_market_features(f: pd.DataFrame) -> pd.DataFrame:
-    """Same-day cross-section of the universe: mean 1- and 5-session returns, share of symbols above MA20."""
-    g = f.groupby("trade_date")
+    """Same-day cross-section of the universe: mean 1- and 5-session returns, share of symbols above MA20.
+    Only rows with in_universe (when present) form the cross-section, so it is point-in-time."""
+    base = f[f["in_universe"].astype(bool)] if "in_universe" in f else f
+    g = base.groupby("trade_date")
     m = pd.DataFrame({
         "mkt_ret_1": g["ret_1"].mean(),
         "mkt_ret_5": g["ret_5"].mean(),
@@ -49,7 +51,9 @@ def add_market_features(f: pd.DataFrame) -> pd.DataFrame:
 
 def make_dataset(prices: pd.DataFrame, costs: E.Costs = E.Costs(), exit_after: int = 2) -> pd.DataFrame:
     f = add_market_features(add_features(prices))
-    d = add_labels(f, costs, exit_after)
+    d = add_labels(f, costs, exit_after)  # on every row: a trade may exit after the symbol left the index
+    if "in_universe" in d:
+        d = d[d["in_universe"].astype(bool)]
     if "is_extreme_move" in d:
         d = d[~d["is_extreme_move"].fillna(False).astype(bool)]
     return d[d["ma20"].notna()].reset_index(drop=True)
@@ -111,10 +115,10 @@ def yearly_auc(pred: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
 def main(argv=None):
     from backtest.data import connect, load_calendar, load_prices
     from backtest.rules import RULES, signals_from_rule
-    from backtest.run_rules import DISCLAIMER, fmt
+    from backtest.run_rules import DISCLAIMER, UNIVERSE_NOTE, fmt
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("--universe", default="VN30")
+    ap.add_argument("--universe", default="VN30_PIT", choices=["VN30_PIT", "VN30", "HOSE"])
     ap.add_argument("--first-test-year", type=int, default=2018)
     ap.add_argument("--thresholds", default="0.5,0.55,0.6")
     ap.add_argument("--top-k", type=int, default=3)
@@ -153,6 +157,7 @@ def main(argv=None):
     summary.to_csv(REPORTS / "model_summary.csv", index=False)
     lines = [
         f"# Mô hình xác suất lãi sau phí ở D+2 ({a.universe}, walk-forward từ {a.first_test_year})", "",
+        UNIVERSE_NOTE.get(a.universe, ""), "",
         f"> {DISCLAIMER}", "",
         "Nhãn: mua mở cửa phiên sau ngày tín hiệu, bán ATC 2 phiên sau đó, lãi sau phí và thuế > 0.",
         "Mỗi năm kiểm tra Y: huấn luyện trên các dòng có nhãn đã biết trước ngày đầu năm Y, rồi dự đoán năm Y.",

@@ -33,8 +33,11 @@ RULES = {
 
 
 def signals_from_rule(f: pd.DataFrame, rule: str = "ma20_breakout_volume", **kw) -> pd.DataFrame:
-    """Signal rows (symbol, signal_date). Rows flagged as extreme moves are ignored."""
+    """Signal rows (symbol, signal_date). Rows flagged as extreme moves, or outside the universe on that day
+    (column in_universe, point-in-time VN30), are ignored."""
     mask = RULES[rule](f, **kw).fillna(False)
+    if "in_universe" in f:
+        mask &= f["in_universe"].astype(bool)
     if "is_extreme_move" in f:
         mask &= ~f["is_extreme_move"].fillna(False).astype(bool)
     return f.loc[mask, ["symbol", "trade_date"]].rename(columns={"trade_date": "signal_date"}).reset_index(drop=True)
