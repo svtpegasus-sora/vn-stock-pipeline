@@ -1,0 +1,70 @@
+"""Plain-language numbers and sentences for the dashboard. No Streamlit import, so it is testable."""
+from __future__ import annotations
+
+import pandas as pd
+
+DISCLAIMER = "Kết quả từ dữ liệu quá khứ, không phải lời khuyên đầu tư."
+
+
+def num(x: float, decimals: int = 0) -> str:
+    """Vietnamese number format: 1.234.567,8"""
+    s = f"{x:,.{decimals}f}"
+    return s.replace(",", "\x00").replace(".", ",").replace("\x00", ".")
+
+
+def pct(x: float, decimals: int = 1, sign: bool = True) -> str:
+    if x is None or pd.isna(x):
+        return "-"
+    return (f"{x * 100:+.{decimals}f}" if sign else f"{x * 100:.{decimals}f}").replace(".", ",") + "%"
+
+
+def money(vnd: float) -> str:
+    """Large VND amounts in words people use: tỉ, triệu."""
+    a = abs(vnd)
+    if a >= 1e9:
+        return f"{num(vnd / 1e9, 1 if a < 1e11 else 0)} tỉ đồng"
+    if a >= 1e6:
+        return f"{num(vnd / 1e6, 1 if a < 1e8 else 0)} triệu đồng"
+    return f"{num(vnd)} đồng"
+
+
+def day(d) -> str:
+    return pd.Timestamp(d).strftime("%d/%m/%Y")
+
+
+def updown(x: float, up: str = "tăng", down: str = "giảm", flat: str = "đứng giá") -> str:
+    if x is None or pd.isna(x) or abs(x) < 5e-5:
+        return flat
+    return f"{up} {pct(abs(x), sign=False)}" if x > 0 else f"{down} {pct(abs(x), sign=False)}"
+
+
+def change_since(series: pd.Series, dates: pd.Series, start) -> float | None:
+    """Relative change of an index from the last value before `start` to the last value."""
+    before = series[dates < pd.Timestamp(start)]
+    if before.empty:
+        return None
+    return series.iloc[-1] / before.iloc[-1] - 1
+
+
+def market_takeaway(m: pd.DataFrame) -> str:
+    last = m.iloc[-1]
+    ytd = change_since(m["vn30_index"], m["trade_date"], pd.Timestamp(last.trade_date.year, 1, 1))
+    s = f"Phiên {day(last.trade_date)}, nhóm 30 cổ phiếu lớn của sàn HOSE (VN30) {updown(last.vn30_change)}"
+    if ytd is not None:
+        s += f"; tính từ đầu năm {updown(ytd)}"
+    full = m[m["hose_complete"]].iloc[-1]
+    n = full.n_up + full.n_down + full.n_flat
+    s += (f". Trên toàn sàn phiên {day(full.trade_date)}, {int(full.n_up)}/{int(n)} mã tăng giá và {int(full.n_down)} mã "
+          f"giảm giá.")
+    return s
+
+
+def movers(prices: pd.DataFrame, symbols: list[str], sessions: int) -> pd.DataFrame:
+    """Change over the last `sessions` sessions of each symbol (its own last close vs `sessions` rows before)."""
+    p = prices[prices["symbol"].isin(symbols)].sort_values(["symbol", "trade_date"])
+    g = p.groupby("symbol")
+    last = g.tail(1).set_index("symbol")
+    ref = g.nth(-1 - sessions).set_index("symbol") if sessions else None
+    out = pd.DataFrame({"close": last["close"], "trade_date": last["trade_date"]})
+    out["change"] = last["close"] / ref["close"].reindex(last.index) - 1
+    return out.dropna(subset=["change"]).sort_values("change").reset_index()

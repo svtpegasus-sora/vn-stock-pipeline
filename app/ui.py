@@ -1,0 +1,110 @@
+"""Shared look and data loading for the dashboard pages."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import altair as alt
+import pandas as pd
+import streamlit as st
+
+from app.logic import DISCLAIMER
+
+ROOT = Path(__file__).resolve().parents[1]
+DASHBOARD = Path(os.environ.get("VN_STOCK_DASHBOARD", ROOT / "warehouse" / "dashboard"))
+REPORTS = ROOT / "backtest" / "reports"
+
+# One colour system (validated default categorical slots; diverging blue/red for up/down; gray for context).
+MAIN, COMPARE, UP, DOWN, MUTED, GRID = "#257de0", "#f47230", "#257de0", "#ec4647", "#a3a3a3", "#ececec"
+TEXT, TEXT2 = "#191919", "#666666"
+
+CSS = f"""
+<style>
+.block-container {{max-width: 1180px; padding-top: 2.2rem;}}
+.takeaway {{font-size: 1.3rem; line-height: 1.5; font-weight: 500; color: {TEXT}; background: #f3f7fd;
+            border-left: 4px solid {MAIN}; border-radius: 6px; padding: .9rem 1.1rem; margin: .2rem 0 1.1rem;}}
+.note {{color: {TEXT2}; font-size: .9rem;}}
+.pill {{display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .8rem; background: #eef1f5;
+        color: {TEXT2}; margin-right: .3rem;}}
+.flow {{display: flex; flex-wrap: wrap; align-items: stretch; gap: .5rem; margin: .4rem 0 1rem;}}
+.flow .step {{flex: 1 1 150px; border: 1px solid #e3e6ea; border-radius: 8px; padding: .6rem .7rem; background: #fff;}}
+.flow .step b {{display: block; color: {TEXT}; margin-bottom: .2rem;}}
+.flow .step span {{color: {TEXT2}; font-size: .85rem;}}
+.flow .arrow {{align-self: center; color: {MUTED}; font-size: 1.2rem;}}
+</style>
+"""
+
+
+@alt.theme.register("dashboard", enable=True)
+def _theme() -> alt.theme.ThemeConfig:
+    return {
+        "config": {
+            "font": "Source Sans Pro, sans-serif",
+            "view": {"stroke": None},
+            "background": "#ffffff",
+            "axis": {"labelColor": TEXT2, "titleColor": TEXT2, "gridColor": GRID, "domainColor": "#d6d6d6",
+                     "tickColor": "#d6d6d6", "labelFontSize": 12, "titleFontSize": 12, "titleFontWeight": "normal"},
+            "legend": {"labelColor": TEXT, "titleColor": TEXT2, "labelFontSize": 12, "orient": "top"},
+            "line": {"strokeWidth": 2},
+            "range": {"category": [MAIN, COMPARE, "#00b894", "#f2a600"]},
+        }
+    }
+
+
+def setup(title: str) -> None:
+    st.markdown(CSS, unsafe_allow_html=True)
+    st.title(title)
+
+
+def takeaway(text: str) -> None:
+    st.markdown(f"<div class='takeaway'>{text}</div>", unsafe_allow_html=True)
+
+
+def note(text: str) -> None:
+    st.markdown(f"<p class='note'>{text}</p>", unsafe_allow_html=True)
+
+
+def glossary(terms: dict[str, str]) -> None:
+    with st.expander("Nghĩa là gì? Giải thích các từ trên trang này"):
+        for k, v in terms.items():
+            st.markdown(f"**{k}**: {v}")
+
+
+def chart(c: alt.Chart) -> None:
+    st.altair_chart(c, width="stretch", theme=None)
+
+
+def disclaimer() -> None:
+    note(f"⚠️ {DISCLAIMER}")
+
+
+@st.cache_data(show_spinner=False)
+def _read(path: str, mtime: float) -> pd.DataFrame:
+    return pd.read_parquet(path)
+
+
+def load(name: str) -> pd.DataFrame:
+    p = DASHBOARD / f"{name}.parquet"
+    if not p.exists():
+        st.warning(f"Chưa có dữ liệu cho dashboard ({p}). Chạy `python -m app.export` sau `dbt build`.")
+        st.stop()
+    return _read(str(p), p.stat().st_mtime)
+
+
+@st.cache_data(show_spinner=False)
+def _read_csv(path: str, mtime: float) -> pd.DataFrame:
+    return pd.read_csv(path)
+
+
+def report(name: str) -> pd.DataFrame | None:
+    p = REPORTS / name
+    return _read_csv(str(p), p.stat().st_mtime) if p.exists() else None
+
+
+PERIODS = {"1 tháng": 31, "6 tháng": 183, "1 năm": 365, "5 năm": 5 * 365, "Tất cả": None}
+
+
+def period_picker(key: str, default: str = "1 năm") -> int | None:
+    choice = st.segmented_control("Khoảng thời gian", list(PERIODS), default=default, key=key,
+                                  label_visibility="collapsed")
+    return PERIODS[choice or default]

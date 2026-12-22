@@ -1,0 +1,31 @@
+"""app.logic (Phiên 2): plain-language numbers and sentences for the dashboard."""
+import pandas as pd
+
+from app import logic as L
+
+
+def test_vietnamese_formats():
+    assert L.num(1234567.891, 1) == "1.234.567,9"
+    assert L.pct(-0.01234) == "-1,2%"
+    assert L.pct(0.5, 0, sign=False) == "50%"
+    assert L.money(4.68e12) == "4.680 tỉ đồng"
+    assert L.money(2.5e6) == "2,5 triệu đồng"
+    assert L.updown(0.012) == "tăng 1,2%" and L.updown(-0.003) == "giảm 0,3%" and L.updown(0) == "đứng giá"
+
+
+def test_market_takeaway_uses_last_complete_session_for_breadth():
+    m = pd.DataFrame({
+        "trade_date": pd.to_datetime(["2025-12-31", "2026-01-02", "2026-01-05"]),
+        "vn30_index": [100.0, 110.0, 99.0], "vn30_change": [0.0, 0.1, -0.1],
+        "n_up": [1, 200, 5], "n_down": [1, 100, 3], "n_flat": [0, 50, 0], "hose_complete": [True, True, False]})
+    s = L.market_takeaway(m)
+    assert s.startswith("Phiên 05/01/2026") and "giảm 10,0%" in s and "giảm 1,0%" in s
+    assert "phiên 02/01/2026, 200/350 mã tăng" in s
+
+
+def test_movers_counts_sessions_per_symbol():
+    d = pd.bdate_range("2026-01-05", periods=3)
+    p = pd.DataFrame({"symbol": ["A"] * 3 + ["B"] * 3, "trade_date": list(d) * 2, "close": [10, 11, 12, 10, 9, 9]})
+    mv = L.movers(p, ["A", "B"], 1).set_index("symbol")
+    assert abs(mv.loc["A", "change"] - (12 / 11 - 1)) < 1e-12 and mv.loc["B", "change"] == 0
+    assert abs(L.movers(p, ["A"], 2).iloc[0]["change"] - 0.2) < 1e-12
