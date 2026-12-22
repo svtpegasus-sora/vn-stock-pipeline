@@ -96,6 +96,8 @@
     với 185 triệu nếu giữ cả rổ VN30. 115 test xanh.
   - Góp ý giao diện cho Phiên 2 (không sửa app/): ô số liệu bị cắt chữ ("93.0…", "16:00 22/12/…"); trục % trang Thị trường
     lặp nhãn (−5%, −5%); trục năm trang Mô hình lặp năm.
+- 22/12 Chụp lại 5 ảnh dashboard sau bản sửa giao diện của Phiên 2 (main 8b0f576, Sora nhờ qua điều phối): trục không
+  còn lặp nhãn, ô số không bị cắt; 0 lỗi JS, 0 ô lỗi. README không cần sửa chữ.
 
 ## Đang làm
 - Không có. Lần chạy tự động kế tiếp (lần đầu có dbt và tín hiệu): 23/12 16:00.
