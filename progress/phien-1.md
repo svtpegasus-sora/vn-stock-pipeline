@@ -98,6 +98,11 @@
     lặp nhãn (−5%, −5%); trục năm trang Mô hình lặp năm.
 - 22/12 Chụp lại 5 ảnh dashboard sau bản sửa giao diện của Phiên 2 (main 8b0f576, Sora nhờ qua điều phối): trục không
   còn lặp nhãn, ô số không bị cắt; 0 lỗi JS, 0 ô lỗi. README không cần sửa chữ.
+- 22/12 Kiểm tra trước khi công khai repo (Sora chọn tài khoản svtpegasus-sora, công khai): 79 commit, không blob nào
+  > 500 KB, không Parquet/DuckDB/.env thật, không token hay khóa; tác giả commit `noreply@localhost`. Tôi báo nhầm file mẫu
+  `dbt/seeds/sample_daily_prices.csv` là giá thật: thật ra là số tự tạo (dbt/scripts/make_sample_seed.py, seed 42; so với
+  Parquet thật FPT 02/06/2025 đóng 86 842, file mẫu 96 400), chỉ có một phiên bản trong lịch sử. CSV ở backtest/reports chỉ
+  là số tổng hợp và đường vốn, không có giá từng mã. Không cần sửa hay viết lại lịch sử. Chờ Sora tạo repo trống để đẩy.
 
 ## Đang làm
 - Không có. Lần chạy tự động kế tiếp (lần đầu có dbt và tín hiệu): 23/12 16:00.
