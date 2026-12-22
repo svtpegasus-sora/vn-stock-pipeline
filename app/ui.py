@@ -42,6 +42,8 @@ def _theme() -> alt.theme.ThemeConfig:
             "font": "Source Sans Pro, sans-serif",
             "view": {"stroke": None},
             "background": "#ffffff",
+            # Vietnamese separators on number axes: 1.234,5 (axes with their own labelExpr keep theirs)
+            "axisQuantitative": {"labelExpr": "replace(replace(replace(datum.label, /,/g, '~'), /[.]/g, ','), /~/g, '.')"},
             "axis": {"labelColor": TEXT2, "titleColor": TEXT2, "gridColor": GRID, "domainColor": "#d6d6d6",
                      "tickColor": "#d6d6d6", "labelFontSize": 12, "titleFontSize": 12, "titleFontWeight": "normal"},
             "legend": {"labelColor": TEXT, "titleColor": TEXT2, "labelFontSize": 12, "orient": "top"},

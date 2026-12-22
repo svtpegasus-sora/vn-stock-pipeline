@@ -42,3 +42,15 @@ def test_stock_takeaway_and_words():
                      "total_room": 49, "current_room": 19})
     assert L.foreign_words(row).startswith("Phiên 05/01/2026, nhà đầu tư nước ngoài mua ròng 2,0 tỉ đồng")
     assert "nắm khoảng 30%" in L.foreign_words(row) and "tối đa là 49%" in L.foreign_words(row)
+
+
+def test_growth_vs_hold_starts_at_100_and_keeps_cash_after_last_exit():
+    d = pd.bdate_range("2026-01-05", periods=5)
+    index = pd.Series([100.0, 101, 102, 103, 104], index=d)
+    equity = pd.Series([1.10, 1.21], index=d[1:3])
+    g = L.growth_vs_hold(equity, index, d[-1])
+    assert g["trade_date"].iloc[0] == d[0] and g[["model", "hold"]].iloc[0].tolist() == [100.0, 100.0]
+    assert abs(g["model"].iloc[-1] - 121) < 1e-9 and abs(g["hold"].iloc[-1] - 104) < 1e-9
+    y = L.yearly_change(g)
+    assert abs(y["model"].iloc[0] - 0.21) < 1e-9
+    assert abs(L.per_year(1.21, "2024-01-01", "2026-01-01") - 0.1) < 1e-3

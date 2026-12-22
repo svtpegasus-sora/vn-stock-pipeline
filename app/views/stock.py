@@ -66,7 +66,7 @@ def render() -> None:
     vol["text"] = [f"{L.day(d)}: {L.money(v)}" for d, v in zip(vol["trade_date"], vol["value_traded"])]
     ui.chart(alt.Chart(vol).mark_bar(color=ui.MUTED).encode(
         x=alt.X("trade_date:T", title=None, axis=alt.Axis(format="%m/%Y", labelAngle=0)),
-        y=alt.Y("value_traded:Q", title="tỉ đồng/ngày", axis=alt.Axis(labelExpr="format(datum.value / 1e9, ',.0f')")),
+        y=alt.Y("value_traded:Q", title="tỉ đồng/ngày", axis=alt.Axis(labelExpr="replace(format(datum.value / 1e9, ',.0f'), /,/g, '.')")),
         tooltip=[alt.Tooltip("text:N", title="Giá trị giao dịch")]).properties(height=120))
     ui.note("Cột xám: giá trị cổ phiếu được mua bán mỗi ngày. Cột cao là ngày nhiều người quan tâm.")
 

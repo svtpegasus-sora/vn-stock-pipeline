@@ -10,7 +10,8 @@ ATR exits replace ATC D+2 only if the nested ATR variant's CAGR is higher for th
 
     python -m backtest.tonight_config
 
-Writes backtest/reports/tonight_config.md, .csv and tonight_config_equity.csv. Results come from past data and are not investment advice.
+Writes backtest/reports/tonight_config.md, .csv, tonight_config_equity.csv
+and tonight_config_yearly.csv. Results come from past data and are not investment advice.
 """
 from __future__ import annotations
 
@@ -98,6 +99,7 @@ def main():
     REPORTS.mkdir(exist_ok=True)
     res.to_csv(REPORTS / "tonight_config.csv", index=False)
     eq.to_csv(REPORTS / "tonight_config_equity.csv")  # ATC D+2 equity per config (used by the dashboard)
+    yearly.sort_index().to_csv(REPORTS / "tonight_config_yearly.csv")
     show = res.drop(columns=["total_pnl"]).set_index(["config", "exit"])
     text = "\n".join([
         "# Cấu hình cho signals.tonight (VN30 theo thời gian, tín hiệu từ 2019)", "", f"> {DISCLAIMER}", "",

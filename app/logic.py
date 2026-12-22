@@ -113,3 +113,28 @@ def foreign_words(row) -> str:
         limit = row.total_room / row.listed_share
         s += f" Họ đang nắm khoảng {pct(held, 0, sign=False)} số cổ phiếu, giới hạn tối đa là {pct(limit, 0, sign=False)}."
     return s
+
+
+def growth_vs_hold(equity: pd.Series, index: pd.Series, end) -> pd.DataFrame:
+    """Model equity (by exit date, start 1.0) and buy-and-hold of an index over the same span, both starting at 100
+    on the session before the first exit and carried to `end` (no open trades after the last exit: cash)."""
+    equity = equity.dropna().sort_index()
+    idx = index.sort_index()
+    start = idx[idx.index < equity.index[0]].index[-1]
+    days = idx[(idx.index >= start) & (idx.index <= pd.Timestamp(end))].index
+    model = equity.reindex(days.union(equity.index)).ffill().reindex(days).fillna(1.0) * 100
+    hold = idx.reindex(days) / idx.loc[start] * 100
+    return pd.DataFrame({"trade_date": days, "model": model.values, "hold": hold.values})
+
+
+def yearly_change(g: pd.DataFrame) -> pd.DataFrame:
+    """Calendar-year change of both columns of growth_vs_hold."""
+    y = g.assign(year=g["trade_date"].dt.year).groupby("year")[["model", "hold"]].last()
+    prev = y.shift(1)
+    prev.iloc[0] = g[["model", "hold"]].iloc[0].values
+    return (y / prev - 1).reset_index()
+
+
+def per_year(total: float, start, end) -> float:
+    years = (pd.Timestamp(end) - pd.Timestamp(start)).days / 365.25
+    return total ** (1 / years) - 1 if years > 0 else float("nan")
