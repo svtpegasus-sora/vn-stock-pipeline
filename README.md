@@ -140,7 +140,7 @@ pip install -r dbt/requirements-dbt.txt -r backtest/requirements-backtest.txt
 $env:VN_STOCK_DATA = "D:\Projects\Stock\data"   # nơi chứa Parquet và phản hồi gốc (mặc định)
 
 python -m ingest.backfill @HOSE      # lịch sử toàn sàn từ 2015 (khoảng 20 phút, 3 giây/lần gọi)
-python -m ingest.run_all             # việc hằng ngày: giá → khối ngoại → dbt build → tín hiệu → kiểm tra chất lượng
+python -m ingest.run_all             # việc hằng ngày: giá → khối ngoại → dbt build → tín hiệu → dữ liệu dashboard → kiểm tra chất lượng
 python -m ingest.quality             # chỉ kiểm tra chất lượng
 streamlit run app/streamlit_app.py   # dashboard
 
@@ -154,7 +154,7 @@ ruff check .
   các ngày trong tuần. Bước nào lỗi thì dừng các bước phụ thuộc vào nó (giá lỗi thì không build; build lỗi thì không ra
   tín hiệu); log từng bước ở `<VN_STOCK_DATA>\logs\`. Tắt: `schtasks /Change /TN VnStock_DailyIngest /DISABLE`.
 - **Dagster** (tùy chọn, `pip install -r requirements-orchestration.txt`): `dagster dev -m orchestration.definitions`
-  hiện đồ thị asset (danh sách mã → giá → khối ngoại → kiểm tra chất lượng; giá → các model dbt → tín hiệu) và lịch sử
+  hiện đồ thị asset (danh sách mã → giá → khối ngoại → kiểm tra chất lượng; giá → các model dbt → tín hiệu → dữ liệu dashboard) và lịch sử
   chạy. Job `daily_pipeline` làm đúng việc của tác vụ hằng ngày; lịch của Dagster tắt sẵn để không chạy trùng.
 - Đừng mở dashboard lúc 16:00: DuckDB khóa file khi đang đọc, làm `dbt build` không ghi được.
 

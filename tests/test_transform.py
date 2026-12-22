@@ -31,8 +31,20 @@ def test_both_steps_share_the_warehouse(tmp_path, monkeypatch):
     repo = make_repo(tmp_path)
     assert transform.run(repo, run_cmd=fake) == 0
     wh = str(repo / "warehouse" / "dev.duckdb")
-    assert seen == [("dbt_build", repo / "dbt", wh, str(repo / "dbt")), ("signals_tonight", repo, wh, str(repo / "dbt"))]
+    assert seen == [("dbt_build", repo / "dbt", wh, str(repo / "dbt")), ("signals_tonight", repo, wh, str(repo / "dbt")),
+                    ("app_export", repo, wh, str(repo / "dbt"))]
     assert (repo / "warehouse").is_dir()
+
+
+def test_export_not_run_when_signals_fail(tmp_path):
+    calls = []
+
+    def fake(name, cmd, cwd, env):
+        calls.append(name)
+        return 2 if name == "signals_tonight" else 0
+
+    assert transform.run(make_repo(tmp_path), run_cmd=fake) == 2
+    assert calls == ["dbt_build", "signals_tonight"]
 
 
 def test_missing_dbt_project_is_an_error(tmp_path):
