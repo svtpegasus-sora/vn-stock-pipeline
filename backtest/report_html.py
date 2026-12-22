@@ -19,8 +19,8 @@ from backtest.data import connect, load_calendar, load_prices
 from backtest.run_rules import DISCLAIMER
 
 CHART = {  # strategy -> label shown in the chart (categorical slots 1-4, fixed order)
-    "hgb p>=0.55 top3": "HGB p ≥ 0,55",
-    "hgb p>=0.60 top3": "HGB p ≥ 0,60",
+    "hgb nested threshold top3": "HGB ngưỡng lồng",
+    "hgb p>=0.55 top3": "HGB p ≥ 0,55 (cố định)",
     "rule ma5_over_ma20_trend": "Luật MA5 cắt MA20",
     "benchmark_every_session": "Mua mọi phiên (mốc)",
 }
@@ -147,14 +147,16 @@ def build(summary: pd.DataFrame, trades: dict, eq: pd.DataFrame, n_symbols: int,
         f"<div class='sub'>{n_symbols} mã, giai đoạn kiểm tra {html.escape(period)}. Tạo lúc {dt.datetime.now():%d/%m/%Y %H:%M}.</div>",
         f"<div class='disc'>{html.escape(DISCLAIMER)}</div>",
         "<p class='note'>Tín hiệu dùng dữ liệu tới hết phiên S; mua giá mở cửa phiên kế tiếp D, bán ATC phiên D+2; phí 0,15% mỗi chiều, "
-        "thuế bán 0,1%, lô 100, bỏ lệnh khi mở cửa chạm trần. Mô hình huấn luyện walk-forward theo năm.</p>",
+        "thuế bán 0,1%, lô 100, bỏ lệnh khi mở cửa chạm trần. Mô hình huấn luyện walk-forward theo năm, ngưỡng chọn lồng.</p>",
         "<h2>Đường vốn (thang log, bắt đầu 1,0)</h2>",
         "<p class='note'>Vốn chia 3 phần; mỗi ngày vào lệnh dùng một phần, chia đều cho các mã được chọn.</p>",
         f"<div class='legend'>{legend}</div><div id='chart'></div>",
         "<script type='application/json' id='eqdata'>", json.dumps(data).replace("</", "<\\/"), "</script>",
         "<h3 class='note'>Bảng số liệu của biểu đồ: vốn cuối mỗi năm</h3>", table_html(eq_year, "năm"),
         "<h2>So sánh chiến lược</h2>", table_html(show),
-        "<p class='note'>Nhiều ngưỡng được so trên cùng giai đoạn kiểm tra: chọn cấu hình tốt nhất ở đây là lạc quan.</p>",
+        "<p class='note'>'nested threshold': mỗi năm, ngưỡng được chọn chỉ từ lệnh đã đóng của các năm trước "
+        "(backtest/reports/nested_threshold.md), nên không có thiên lệch chọn ngưỡng. Các dòng ngưỡng cố định "
+        "được chọn khi đã biết kết quả: lạc quan. Năm 2018 chỉ dùng để chọn ngưỡng, không tính vào kết quả.</p>",
         "<h2>Lợi nhuận trung bình mỗi lệnh sau phí, theo năm</h2>", table_html(yr, "năm"),
     ]
     fee = REPORTS / "fee_sensitivity.csv"

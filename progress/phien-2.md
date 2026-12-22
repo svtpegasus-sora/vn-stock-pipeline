@@ -57,15 +57,22 @@
   4 chiến lược (chú giải, nhãn cuối đường, tooltip, số kiểu Việt Nam), bảng số liệu, so sánh, theo năm, độ nhạy phí; sáng/tối.
   Kiểm tra bằng Edge không giao diện (chỉ DOM, không chụp ảnh): 0 lỗi JS, nhãn không tràn.
 - Gộp vào main (2160227). Toàn bộ: ruff sạch, pytest 63 pass (tests + backtest + signals), dbt ci 52 pass 1 warn.
+- Đề xuất 3 (Sora duyệt 22/12 15:17): `python -m backtest.nested` → reports/nested_threshold.md/.csv. Ngưỡng năm Y chọn trong
+  0,45-0,75 theo lợi nhuận TB/lệnh của lệnh ngoài mẫu đã đóng trước Y (tối thiểu 100 lệnh); đánh giá 2019-2026 (2018 chỉ để chọn).
+  HGB lồng: 217 lệnh, thắng 59%, +1,28%/lệnh, DD −21%, CAGR 4,0%; ngưỡng 0,70 (2019-22) rồi 0,75 (2023-26, chạm biên lưới).
+  Nhưng 209/217 lệnh rơi vào 2020-2022; 2023-2026 chỉ 8 lệnh, nên con số dựa trên ít lệnh, không đều theo năm.
+  Tiêu chí tổng lãi (để xem độ bền): HGB 1248 lệnh +0,24%; logreg lồng +0,89% (244 lệnh) nhưng theo tổng lãi thì âm.
+  So cùng giai đoạn: HGB ngưỡng cố định 0,55 (chọn khi đã biết) +0,31%; luật tốt nhất +0,08%; mốc −0,26%.
+  Báo cáo HTML: thêm "HGB ngưỡng lồng", mọi chiến lược tính từ 2019. Engine: chuẩn hoá ngày về ns (pandas 3), xử lý không có tín hiệu. 29 test xanh.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- Sora duyệt (22/12, 15:17) làm Đề xuất 3 → 2 → 4. Đang làm Đề xuất 3: chọn ngưỡng bằng walk-forward lồng (backtest/nested.py).
+- Sora duyệt (22/12, 15:17) làm Đề xuất 3 → 2 → 4. Xong Đề xuất 3; đang làm Đề xuất 2.
 
 ## Tiếp theo
-- Đề xuất 3: mỗi năm Y chọn ngưỡng trên lệnh ngoài mẫu của các năm trước (chỉ lệnh đã bán trước ngày đầu năm Y), áp cho Y;
-  so mọi chiến lược trên cùng giai đoạn 2019+; cập nhật báo cáo HTML.
-- Đề xuất 2: huấn luyện trên toàn HOSE (lọc thanh khoản), tín hiệu chỉ VN30; so với mô hình chỉ VN30.
+- Đề xuất 2: backtest/hose_model.py: dữ liệu HOSE lọc thanh khoản (giá trị giao dịch TB 20 phiên trước >= 10 tỉ, giá >= 5 000,
+  không phiên KL 0 trong 20 phiên), walk-forward train trên HOSE, dự đoán và backtest chỉ VN30; so VN30-only cùng giai đoạn
+  (ngưỡng cố định và ngưỡng lồng); AUC theo năm.
 - Đề xuất 4: backtest chốt lời/cắt lỗ theo ATR (cần giá cao/thấp phiên D+2 trở đi).
 - Đề xuất 1 chờ Phiên 1 (data/raw/universe/vn30_history.parquet + giao kèo); Đề xuất 5 để sau.
 
