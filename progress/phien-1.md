@@ -33,13 +33,22 @@
 - Việc thêm 2: đã tải toàn HOSE: 412 mã, 1 061 856 dòng, 0 lỗi (tóm tắt và điểm lạ ở docs/data-sources.md, mục Toàn HOSE).
   `python -m ingest.daily` không tham số giờ cập nhật mọi mã đã có file (412 mã, khoảng 21 phút mỗi lần vì 3 giây/lần gọi).
 
+- Việc thêm 3: thăm dò khối ngoại. Bảng giá Vietcap có mua/bán khối ngoại và room, nhưng chỉ của phiên hiện tại; không có lịch sử.
+  Ghi ở docs/data-sources.md (mục Khối ngoại) kèm đề xuất chụp hằng ngày.
+
 ## Đang làm
-- Việc thêm 3: thăm dò dữ liệu khối ngoại.
+- (không có) Đã xong M0 đến M5 và các Việc thêm làm được mà không cần Sora quyết. Dừng theo quy tắc 14.
 
 ## Tiếp theo
-- Việc thêm 3: thử 1 đến 2 endpoint công khai có số liệu mua bán của nhà đầu tư nước ngoài (bảng giá Vietcap), ghi kết quả vào
-  docs/data-sources.md; nếu chỉ có số liệu trong ngày thì đề xuất lưu ảnh chụp hằng ngày, chưa đổi giao kèo khi Sora chưa duyệt.
-- Việc thêm 4 (Dagster) cần Sora đồng ý thêm phụ thuộc lớn; chưa làm.
+- Chờ Sora quyết một trong các đề xuất dưới đây (mục Đề xuất); không tự mở rộng phạm vi.
+- Việc định kỳ nếu Sora muốn: `python -m ingest.daily` sau 15:00 mỗi ngày giao dịch (khoảng 21 phút cho 412 mã).
+
+## Đề xuất
+1. Khối ngoại: chụp bảng giá hằng ngày (chi tiết ở docs/data-sources.md), thêm vào giao kèo v3.
+2. Lịch chạy: một tác vụ Task Scheduler gọi `ingest.daily` lúc 15:30 các ngày thường (cần Sora cho phép tạo tác vụ trên Windows).
+3. Dagster (Việc thêm 4): bọc backfill/daily/dbt thành asset; thêm phụ thuộc khá lớn (dagster, dagster-webserver, dagster-dbt).
+4. Ảnh demo cho README (xem Vướng mắc).
+5. Lịch sử thành phần VN30 (từ thông báo rà soát của HOSE) để giảm thiên lệch sống sót khi backtest.
 
 ## Vướng mắc
 - Báo Phiên 2: giao kèo lên v2. `daily_prices/` sẽ có ~412 mã HOSE, cần lọc theo `data/raw/universe/VN30.parquet` nếu chỉ muốn VN30.

@@ -90,3 +90,15 @@ Kiểm tra: không trùng khóa, không giá đóng cửa ≤ 0, mã nào cũng 
 Để Phiên 2 xử lý ở staging: 356 dòng high/low không bao open/close, 68 163 dòng khối lượng 0 (mã ít thanh khoản),
 4 phiên giá đổi hơn 40% trong một ngày (biên độ HOSE là 7%, nên đây có thể là phiên chào sàn hoặc điều chỉnh lệch).
 Thiên lệch sống sót nặng hơn VN30: chỉ có các mã còn niêm yết hôm nay.
+
+## Khối ngoại (Việc thêm 3, thăm dò 22/12/2026 14:06)
+`POST trading.vietcap.com.vn/api/price/symbols/getList` với `{"symbols": [...]}` (bảng giá công khai, 1 lần gọi cho FPT và HPG;
+phản hồi gốc ở `data/raw/_probe/vietcap_board/`). Mục `matchPrice` có:
+`foreignBuyVolume`, `foreignSellVolume`, `foreignBuyValue`, `foreignSellValue` (lũy kế trong phiên), `currentRoom`, `totalRoom`
+(room ngoại còn lại và tổng), cùng `listedShare`, trần/sàn/tham chiếu và khối lượng khớp lũy kế.
+
+- **Chỉ có số liệu của phiên hiện tại**, không có lịch sử. Nguồn có lịch sử khối ngoại đã biết (VNDirect finfo) đang không kết nối được.
+- Đề xuất (chưa làm, chờ Sora duyệt vì phải thêm bảng vào giao kèo): mỗi ngày sau 15:00 chụp bảng giá cho cả danh sách
+  (có thể gộp nhiều mã trong một lần gọi), lưu `data/raw/foreign_flows/<YYYY-MM-DD>.parquet` với cột symbol, trade_date,
+  foreign_buy_volume, foreign_sell_volume, foreign_buy_value, foreign_sell_value, current_room, total_room, listed_share,
+  ingested_at. Lịch sử bắt đầu từ ngày chạy đầu tiên; không lấp được quá khứ.
