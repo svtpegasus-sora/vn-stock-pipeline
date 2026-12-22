@@ -107,10 +107,17 @@
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- (không có) Xong Đề xuất 7 và phần Phiên 2 của Đề xuất 5. Dừng theo quy tắc 14, chờ Sora.
+- Portfolio UI (Sora 22/12 17:00: "làm thêm giao diện UI đẹp đẹp để visualize dữ liệu ... người không rành ... vẫn hiểu";
+  điều phối giao Phiên 2 phần dashboard, Phiên 1 làm README/kiến trúc/test chất lượng). Phiên 2 nhận sửa app/ (trước của
+  Phiên 1, M3), không đụng README gốc, docs/, ingest/, orchestration/.
+  Thiết kế: `python -m app.export` đọc warehouse (read_only, mở rồi đóng ngay) và ghi bản trích Parquet vào
+  warehouse/dashboard/; app Streamlit chỉ đọc Parquet đó (không giữ khóa file DuckDB, không cản lượt chạy 16:00).
+  Trang: Tổng quan thị trường, Một mã cổ phiếu, Mô hình có kiếm được tiền không?, Tín hiệu hôm nay, Dữ liệu đến từ đâu.
+  Mỗi trang: một câu kết luận dễ hiểu, một biểu đồ, giải nghĩa thuật ngữ. Kiểm tra bằng trình duyệt không giao diện (DOM).
 
 ## Tiếp theo
-- Chờ Sora. Phiên 1 gắn `dbt build` → `python -m signals.tonight` sau lượt tải 16:00 (signals/README.md, mục Daily run).
+- Bước 1: app/export.py + test. Bước 2: khung app + giao diện chung + trang Tổng quan. Bước 3: Một mã. Bước 4: Mô hình.
+  Bước 5: Tín hiệu + Dữ liệu. Bước 6: kiểm tra DOM, README phần chạy daily (thêm app.export), commit, gộp main.
 
 ## Đề xuất (1, 2, 3, 4, 6, 7 đã làm; 5 giao Phiên 1)
 1. Backtest không thiên lệch sống sót: dùng snapshots.snap_universe (bắt đầu từ 22/12/2026) và thêm lịch sử rổ VN30 từ
