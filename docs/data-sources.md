@@ -52,3 +52,23 @@ Hệ quả cho dự án: chỉ dùng cho nghiên cứu cá nhân, không phân p
 - Đây là API phục vụ biểu đồ trên web, không có cam kết ổn định; có thể đổi định dạng hoặc chặn bất cứ lúc nào.
 - Giá đã điều chỉnh thay đổi sau mỗi sự kiện doanh nghiệp: bộ tải phải phát hiện và ghi lại toàn bộ lịch sử mã đó.
 - Danh sách VN30 lấy từ `trading.vietcap.com.vn/api/price/symbols/getByGroup?group=VN30` (30 mã, 22/12/2026).
+
+## Kết quả tải lịch sử (M1, 22/12/2026 13:37)
+`python -m ingest.backfill`: 30/30 mã, tất cả từ VNDirect dchart, 74 605 dòng, 5/1/2015 → 21/12/2026
+(tải trước 15h nên chưa có phiên 22/12). Không trùng khóa, không thiếu khối lượng.
+
+| Nhóm | Mã | Số phiên |
+|---|---|---|
+| Đủ từ 2015 | ACB, BID, CTG, FPT, GAS, HPG, MBB, MSN, MWG, SHB, SSI, STB, VCB, VIC, VNM | 2982 đến 2985 |
+| Niêm yết sau 2015 | SAB (12/2016), MCH, VIB, VJC (2017), VPB, LPB, VRE (2017), HDB, BSR, GVR, VHM, TCB (2018), SSB (2021), VPL (5/2025), TCX (10/2025) | 291 đến 2505 |
+
+Điểm lạ để Phiên 2 kiểm tra ở staging:
+- 23 và 24/1/2018 chỉ có ACB, SHB, VIB, MCH, LPB (khi đó còn ở HNX/UPCoM); các mã HOSE không có hai phiên này.
+- 2 dòng có high/low không bao open/close: GAS 19/12/2019, VNM 13/5/2025 (ngày này dchart và Vietcap cũng lệch nhau).
+- Một số phiên khối lượng 0: MCH 8, VRE 3, VHM 2, VIB 1.
+- Ngày niêm yết lấy từ dữ liệu nguồn; mã chuyển sàn (ACB, SHB từ HNX; MCH, VIB, LPB, BSR, GVR từ UPCoM) có lịch sử cả trước khi lên HOSE.
+
+## Thiên lệch sống sót
+Danh sách là rổ VN30 tại 22/12/2026, áp cho toàn bộ quá khứ. Các mã từng trong rổ nhưng đã rời rổ hoặc hủy niêm yết
+không có trong dữ liệu, và các mã mới niêm yết chỉ có lịch sử ngắn. Mọi kết quả backtest trên tập này vì thế có xu hướng
+đẹp hơn thực tế. Muốn khắc phục cần lịch sử thành phần rổ (HOSE công bố mỗi kỳ rà soát tháng 1 và tháng 7), chưa có.
