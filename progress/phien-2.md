@@ -104,20 +104,30 @@
   - Quyết định: B (cả TB/lệnh và CAGR cao hơn); giữ bán ATC D+2 (ATR làm CAGR thấp hơn). Lệnh dồn vào 2019-2022.
   - signals.tonight: mặc định `--train hose` (model hgb_hose_liquid_t2), vẫn có `--train vn30`. Chạy 22/12: ngưỡng 0,75, 0 mã đạt.
   - Đề xuất 5: README ghi mục "Daily run" (dbt build rồi signals.tonight) cho Phiên 1 gắn vào lịch. refresh thêm bước tonight_config.
+- Portfolio UI (Sora 22/12 17:00): dashboard Streamlit 5 trang cho người không rành chứng khoán (app/README.md):
+  Thị trường hôm nay · Một mã cổ phiếu · Mô hình có kiếm được tiền không? · Tín hiệu hôm nay · Dữ liệu đến từ đâu?
+  Mỗi trang: một câu kết luận tiếng Việt sinh từ số liệu, biểu đồ, mục "Nghĩa là gì?". Một hệ màu (xanh chính/tăng, cam
+  so sánh, đỏ giảm, xám nền), số kiểu Việt. App chỉ đọc warehouse/dashboard/*.parquet do `python -m app.export` ghi (mở
+  warehouse read_only vài giây rồi đóng), nên mở dashboard lúc 16:00 không làm hỏng dbt build. Kiểm tra bằng trình duyệt
+  không giao diện (DOM, không chụp ảnh): 5 trang × 2 khổ (1280, 420 px), không lỗi, không nhãn tràn/chồng.
+  Kết luận trang Mô hình (quá khứ, không phải lời khuyên đầu tư): 100 triệu → 128 triệu (2019-2026, +3,2%/năm) vs giữ cả
+  rổ VN30 → 185 triệu; mô hình ít sụt giảm hơn (−13%) nhưng lãi ít hơn.
+  Mới: backtest/reports/tonight_config_equity.csv, _yearly.csv; tests/test_app_export.py, tests/test_app_logic.py
+  (trong tests/ cạnh test app cũ của Phiên 1); .streamlit/config.toml (theme). 106 test xanh.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- Portfolio UI (Sora 22/12 17:00: "làm thêm giao diện UI đẹp đẹp để visualize dữ liệu ... người không rành ... vẫn hiểu";
-  điều phối giao Phiên 2 phần dashboard, Phiên 1 làm README/kiến trúc/test chất lượng). Phiên 2 nhận sửa app/ (trước của
-  Phiên 1, M3), không đụng README gốc, docs/, ingest/, orchestration/.
-  Thiết kế: `python -m app.export` đọc warehouse (read_only, mở rồi đóng ngay) và ghi bản trích Parquet vào
-  warehouse/dashboard/; app Streamlit chỉ đọc Parquet đó (không giữ khóa file DuckDB, không cản lượt chạy 16:00).
-  Trang: Tổng quan thị trường, Một mã cổ phiếu, Mô hình có kiếm được tiền không?, Tín hiệu hôm nay, Dữ liệu đến từ đâu.
-  Mỗi trang: một câu kết luận dễ hiểu, một biểu đồ, giải nghĩa thuật ngữ. Kiểm tra bằng trình duyệt không giao diện (DOM).
+- (không có) Xong dashboard portfolio. Dừng ở mốc tự nhiên, chờ Sora xem.
 
 ## Tiếp theo
-- Bước 1: app/export.py + test. Bước 2: khung app + giao diện chung + trang Tổng quan. Bước 3: Một mã. Bước 4: Mô hình.
-  Bước 5: Tín hiệu + Dữ liệu. Bước 6: kiểm tra DOM, README phần chạy daily (thêm app.export), commit, gộp main.
+- Chờ Sora góp ý giao diện. Ý tưởng nếu Sora muốn thêm: tên công ty bên cạnh mã (cần nguồn tên), theo dõi kết quả thực
+  tế của tín hiệu cũ, biểu đồ khối ngoại khi đủ vài tuần dữ liệu.
+
+## Vướng mắc / nhờ Phiên 1
+- Lượt chạy hằng ngày: thêm `python -m app.export` sau `python -m signals.tonight` (signals/README.md, mục Daily run).
+- app/ giờ do Phiên 2 sửa (điều phối giao). app/queries.py, dev_warehouse.py, screenshot.py của Phiên 1 giữ nguyên, app mới
+  không dùng queries.py nữa. docs/img/demo.png và app/screenshot.py chụp giao diện cũ: nếu README cần ảnh mới thì chụp
+  lại các trang mới (Phiên 1 làm README).
 
 ## Đề xuất (1, 2, 3, 4, 6, 7 đã làm; 5 giao Phiên 1)
 1. Backtest không thiên lệch sống sót: dùng snapshots.snap_universe (bắt đầu từ 22/12/2026) và thêm lịch sử rổ VN30 từ

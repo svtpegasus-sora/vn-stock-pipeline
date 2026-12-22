@@ -17,9 +17,11 @@ stopping at the first non-zero exit code:
 ```
 cd dbt && dbt build && cd ..      # DBT_PROFILES_DIR=dbt (dbt/profiles.yml), target dev, writes warehouse/dev.duckdb
 python -m signals.tonight         # about 20 s on 4 threads; reads the marts, writes signals.signals_daily
+python -m app.export              # a few seconds; refreshes the dashboard extract (warehouse/dashboard/*.parquet)
 ```
 
 `dbt build` must finish before `signals.tonight` (both open `warehouse/dev.duckdb`; DuckDB allows one writer).
+The dashboard never opens the warehouse (it reads the extract), so it can stay open during the run.
 `signals.tonight` exits non-zero if the last session has no rows. Warnings from dbt tests (`severity: warn`) are
 expected and do not fail the build. Backtest reports are not part of the daily run (`python -m backtest.refresh`,
 about 3 minutes, when wanted).
