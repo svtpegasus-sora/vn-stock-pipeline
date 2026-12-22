@@ -23,14 +23,18 @@
   run() (vào lệnh mở cửa phiên sau ngày tín hiệu, bán ATC phiên D+2, mã tạm ngừng thì bán ở giá đóng cửa kế tiếp; bỏ lệnh khi
   mở cửa chạm trần, KL 0, thiếu dòng), equity_curve (3 phần vốn xoay vòng), summarize (tỉ lệ thắng, lợi nhuận TB sau phí,
   sụt giảm lớn nhất, CAGR). 9 test trong backtest/tests (chạy: pytest backtest).
+- B1: backtest/features.py (chỉ báo như mart_indicators + đặc trưng phụ, add_labels là nhãn tương lai có label_date),
+  backtest/data.py (đọc warehouse read_only, lọc VN30/HOSE), backtest/rules.py (3 luật). test_no_lookahead: xáo trộn dữ liệu
+  sau ngày X không đổi đặc trưng/tín hiệu/lệnh tới X; cắt dữ liệu cho cùng kết quả; vào lệnh đúng phiên sau, bán >= D+2;
+  nhãn khớp lợi nhuận engine. 17 test xanh.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
 - (không có)
 
 ## Tiếp theo
-- B1: backtest/features.py (chỉ báo bằng pandas, chỉ dùng dữ liệu tới hết ngày) + backtest/data.py (đọc DuckDB read_only);
-  test: cắt dữ liệu sau ngày X không đổi đặc trưng/tín hiệu tới X; entry_date luôn > signal_date; đổi giá tương lai không đổi lệnh.
+- B2: backtest/run_rules.py: chạy 3 luật trên VN30 (warehouse dev), in bảng tỉ lệ thắng, lợi nhuận TB sau phí, sụt giảm lớn nhất,
+  lưu backtest/reports/rules_summary.md (+ csv). Ghi rõ: kết quả quá khứ, không phải lời khuyên đầu tư; thiên lệch sống sót.
 
 ## Vướng mắc
 - Cần Phiên 1 (pytest.ini thuộc Phiên 1): thêm `backtest signals` vào `testpaths` để CI chạy test của Phiên 2
