@@ -60,12 +60,14 @@
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- (không có) Đã xong A0-A4, B0-B4 và cả 5 Việc thêm. Dừng theo quy tắc 14.
+- Sora duyệt (22/12, 15:17) làm Đề xuất 3 → 2 → 4. Đang làm Đề xuất 3: chọn ngưỡng bằng walk-forward lồng (backtest/nested.py).
 
 ## Tiếp theo
-- Chờ Sora chọn trong mục Đề xuất; không tự mở rộng phạm vi.
-- Chạy hằng ngày (tay): sau `python -m ingest.daily` → `cd dbt; dbt build` → `python -m signals.tonight`
-  (→ `python -m backtest.report_html` nếu muốn làm mới báo cáo).
+- Đề xuất 3: mỗi năm Y chọn ngưỡng trên lệnh ngoài mẫu của các năm trước (chỉ lệnh đã bán trước ngày đầu năm Y), áp cho Y;
+  so mọi chiến lược trên cùng giai đoạn 2019+; cập nhật báo cáo HTML.
+- Đề xuất 2: huấn luyện trên toàn HOSE (lọc thanh khoản), tín hiệu chỉ VN30; so với mô hình chỉ VN30.
+- Đề xuất 4: backtest chốt lời/cắt lỗ theo ATR (cần giá cao/thấp phiên D+2 trở đi).
+- Đề xuất 1 chờ Phiên 1 (data/raw/universe/vn30_history.parquet + giao kèo); Đề xuất 5 để sau.
 
 ## Đề xuất (chưa làm, chờ Sora)
 1. Backtest không thiên lệch sống sót: dùng snapshots.snap_universe (bắt đầu từ 22/12/2026) và thêm lịch sử rổ VN30 từ
