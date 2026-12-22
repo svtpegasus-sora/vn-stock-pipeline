@@ -1,6 +1,6 @@
 """Incremental daily load (M2).
 
-    python -m ingest.daily [SYMBOL ...]            default: VN30
+    python -m ingest.daily [SYMBOL | @GROUP ...]     default: every symbol that has a Parquet file, plus VN30
 
 For each symbol: re-fetch the last OVERLAP_DAYS calendar days before the last stored date, from the same source.
 - stored prices of the overlapping days still match (within TOLERANCE) -> append only the new sessions;
@@ -15,10 +15,10 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from ingest.backfill import START, fetch_rows, setup_logging
+from ingest.backfill import START, fetch_rows, resolve, setup_logging
 from ingest.http import DATA_ROOT, PoliteSession
 from ingest.sources import FALLBACKS, PRIMARY, VN_TZ
-from ingest.store import read_symbol, to_table, write_symbol
+from ingest.store import prices_dir, read_symbol, to_table, write_symbol
 from ingest.symbols import VN30
 
 OVERLAP_DAYS = 10
@@ -85,7 +85,10 @@ def run(symbols, now: datetime, fetch=fetch_rows, session=None, root: Path = DAT
 
 def main(argv):
     setup_logging()
-    symbols = [s.upper() for s in argv] or VN30
+    if argv:
+        symbols = resolve(argv)
+    else:
+        symbols = list(dict.fromkeys(list(VN30) + sorted(p.stem for p in prices_dir().glob("*.parquet"))))
     failed, result = run(symbols, datetime.now(VN_TZ), session=PoliteSession(min_interval=3.0))
     acts = {a: sum(1 for x in result.values() if x[0] == a) for a in ("append", "full", "none")}
     log.info("daily done: %s, %d failed%s", acts, len(failed), f" ({' '.join(failed)})" if failed else "")

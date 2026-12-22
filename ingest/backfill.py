@@ -1,7 +1,10 @@
 """Full history load (M1): for each symbol fetch everything since START from the primary source, falling back
 in order, save the raw response, and replace the symbol's Parquet file.
 
-    python -m ingest.backfill [SYMBOL ...]          default: VN30
+    python -m ingest.backfill [SYMBOL | @GROUP ...] [--missing]     default: VN30
+
+@GROUP expands to a universe saved by `python -m ingest.universe GROUP` (e.g. @HOSE).
+--missing skips symbols that already have a Parquet file (to resume an interrupted run).
 
 Exit code 1 if any symbol failed.
 """
@@ -14,7 +17,7 @@ from datetime import date, datetime
 
 from ingest.http import DATA_ROOT, PoliteSession
 from ingest.sources import FALLBACKS, PRIMARY, SOURCES, VN_TZ, closed_only
-from ingest.store import save_raw, to_table, write_symbol
+from ingest.store import prices_dir, save_raw, to_table, write_symbol
 from ingest.symbols import VN30
 
 START = date(2015, 1, 1)
@@ -61,9 +64,27 @@ def setup_logging():
                                   logging.FileHandler(DATA_ROOT / "logs" / "ingest.log", encoding="utf-8")])
 
 
+def resolve(argv, root=DATA_ROOT) -> list[str]:
+    """Symbols from argv: plain codes and @GROUP universes, de-duplicated, order kept. Empty -> VN30."""
+    from ingest.universe import read
+
+    out = []
+    for a in argv:
+        if a.startswith("@"):
+            syms = read(a[1:], root=root)
+            if syms is None:
+                raise SystemExit(f"no universe file for {a[1:]}: run python -m ingest.universe {a[1:]}")
+            out += syms
+        elif not a.startswith("--"):
+            out.append(a.upper())
+    return list(dict.fromkeys(out)) or list(VN30)
+
+
 def main(argv):
     setup_logging()
-    symbols = [s.upper() for s in argv] or VN30
+    symbols = resolve(argv)
+    if "--missing" in argv:
+        symbols = [s for s in symbols if not (prices_dir() / f"{s}.parquet").exists()]
     failed, counts = run(symbols, PoliteSession(min_interval=3.0), datetime.now(VN_TZ))
     log.info("done: %d/%d ok%s", len(counts), len(symbols), f", failed: {' '.join(failed)}" if failed else "")
     return 1 if failed else 0

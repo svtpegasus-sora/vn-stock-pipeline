@@ -3,6 +3,7 @@
 Owner: Phiên 1 (`ingest/`). Consumers: Phiên 2 (dbt), `app/`. Changes to this file are announced in
 `progress/phien-1.md` and need a new `contract_version` line below.
 
+contract_version: 2 (2026-12-22): `daily_prices` may hold symbols beyond VN30; universe files added.
 contract_version: 1 (2026-12-22)
 
 ## Location and layout
@@ -12,6 +13,14 @@ contract_version: 1 (2026-12-22)
 - Files are replaced atomically (written to `*.parquet.tmp`, then renamed). A reader never sees a half-written file,
   but a file can change between two runs. Only Phiên 1 writes here.
 - Raw API responses are kept under `data/raw/_responses/<source>/<SYMBOL>/<YYYYMMDD_HHMMSS>.json` for replay.
+
+## Universes (v2)
+- `daily_prices/` holds every downloaded symbol (VN30 and, from v2, all HOSE stocks). Filter by universe, do not
+  assume the folder equals VN30.
+- `D:\Projects\Stock\data\raw\universe\<GROUP>.parquet`, e.g. `VN30.parquet`, `HOSE.parquet`: columns
+  `symbol` (string), `grp` (string), `as_of` (date32, the day the list was taken). One snapshot per group, replaced
+  on refresh. Only 3-letter stock codes (no ETFs or fund certificates).
+- These are current memberships only (survivorship bias, see docs/data-sources.md).
 
 ## Columns
 | Column | Parquet type | Null | Meaning |
