@@ -17,7 +17,7 @@ chất lượng, biến đổi bằng dbt trên DuckDB, chạy backtest và đư
 | **Làm gì** | Mỗi ngày giao dịch, lúc 16:00: tải giá của 417 mã và số liệu mua/bán của nhà đầu tư nước ngoài, dựng lại kho dữ liệu, chấm điểm các mã VN30 cho phiên mai, rồi tự kiểm tra chất lượng dữ liệu. Không cần ai bấm nút. |
 | **Dữ liệu** | 1,07 triệu dòng giá ngày (2015 → nay): 412 mã HOSE + 5 mã từng thuộc VN30 đã rời sàn; lịch sử thành phần rổ VN30 từ 2014, dựng lại từ thông báo công khai của HOSE. |
 | **Công nghệ** | Python, Parquet, DuckDB, dbt, Dagster, Windows Task Scheduler, scikit-learn, Streamlit, pytest, GitHub Actions. |
-| **Kiểm soát chất lượng** | 115 test tự động (không cần mạng), 51 dbt tests, 9 kiểm tra chất lượng dữ liệu sau mỗi lần nạp, giao kèo dữ liệu (data contract) có số phiên bản. |
+| **Kiểm soát chất lượng** | 117 test tự động (không cần mạng), 51 dbt tests, 9 kiểm tra chất lượng dữ liệu sau mỗi lần nạp, giao kèo dữ liệu (data contract) có số phiên bản. |
 | **Dashboard** | 5 trang cho người không rành chứng khoán: mỗi trang một câu kết luận, một biểu đồ, giải thích thuật ngữ ngay tại chỗ ([xem](#dashboard)). |
 | **Bài học đáng giá nhất** | Dùng rổ VN30 *hôm nay* để backtest cho *quá khứ* làm kết quả đẹp hơn thực tế hơn 4 lần (+1,28% so với +0,29% mỗi lệnh). Phải dựng lại rổ theo từng thời điểm mới đo đúng ([chi tiết](#kết-quả)). |
 
@@ -164,7 +164,7 @@ python -m ingest.run_all             # việc hằng ngày: giá → khối ngo�
 python -m ingest.quality             # chỉ kiểm tra chất lượng
 streamlit run app/streamlit_app.py   # dashboard
 
-pytest                               # 115 test, không cần mạng
+pytest                               # 117 test, không cần mạng
 ruff check .
 ```
 
@@ -224,7 +224,7 @@ rate limits, every raw response stored for replay), lands them as Parquet under 
 DuckDB warehouse with dbt (51 tests), scores tomorrow's VN30 candidates with a walk-forward HistGradientBoosting model,
 runs nine plain-language data-quality checks, and refreshes a five-page Streamlit dashboard written for readers who do
 not follow stocks. Windows Task Scheduler runs
-it in production, with a Dagster asset graph alongside; 115 pytest tests run offline in GitHub Actions.
+it in production, with a Dagster asset graph alongside; 117 pytest tests run offline in GitHub Actions.
 
 A point-in-time VN30 membership history, rebuilt from public HOSE notices back to 2014, shows how much survivorship bias
 flatters a backtest: a model trained on VN30 only earns +1.28% per trade on today's index members but only +0.29% on
