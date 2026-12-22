@@ -18,15 +18,20 @@
 - A3: test error trên fct: high >= low và bao open/close, giá > 0, KL >= 0; test warn: vượt biên độ 7% (5026 phiên, phần lớn
   là phiên chào sàn, thời gian ở HNX/UPCoM), khoảng trống phiên (117), mã VN30 chậm cập nhật. marts.mart_data_quality theo mã
   + dòng `_ALL_` (93% dòng sạch; 31 phiên > 30%). ci: 49 pass 1 warn; dev: 48 pass 2 warn.
+- Gộp mốc A vào main (1371157): ruff sạch, pytest 37 pass, dbt ci 49 pass 1 warn.
+- B0: backtest/engine.py: Params/Costs (phí 0,15%/chiều, thuế bán 0,1%, lô 100, vốn mỗi lệnh 100 triệu, exit_after >= 2),
+  run() (vào lệnh mở cửa phiên sau ngày tín hiệu, bán ATC phiên D+2, mã tạm ngừng thì bán ở giá đóng cửa kế tiếp; bỏ lệnh khi
+  mở cửa chạm trần, KL 0, thiếu dòng), equity_curve (3 phần vốn xoay vòng), summarize (tỉ lệ thắng, lợi nhuận TB sau phí,
+  sụt giảm lớn nhất, CAGR). 9 test trong backtest/tests (chạy: pytest backtest).
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
 - (không có)
 
 ## Tiếp theo
-- Gộp mốc A (A0-A3) vào main theo quy tắc 13.
-- B0: backtest/engine.py (pandas) + tests/…: tín hiệu tới D-1, mua mở cửa D, bán ATC (đóng cửa) D+2; phí 0,15%/chiều,
-  thuế bán 0,1%; lô 100; bỏ lệnh khi mở cửa >= trần (prev_close * 1,07, xấp xỉ vì giá đã điều chỉnh).
+- B1: backtest/features.py (chỉ báo bằng pandas, chỉ dùng dữ liệu tới hết ngày) + backtest/data.py (đọc DuckDB read_only);
+  test: cắt dữ liệu sau ngày X không đổi đặc trưng/tín hiệu tới X; entry_date luôn > signal_date; đổi giá tương lai không đổi lệnh.
 
 ## Vướng mắc
-- (chưa có)
+- Cần Phiên 1 (pytest.ini thuộc Phiên 1): thêm `backtest signals` vào `testpaths` để CI chạy test của Phiên 2
+  (hiện `testpaths = tests`; test Phiên 2 nằm trong backtest/tests và signals/tests). Chạy tay: `pytest backtest signals`.
