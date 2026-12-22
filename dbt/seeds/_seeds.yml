@@ -36,3 +36,20 @@ seeds:
         description: Group name (VN30, HOSE).
       - name: as_of
         description: Date the list was taken.
+  - name: sample_vn30_history
+    description: Synthetic VN30 membership history for the seed symbols (3 members, VNM replaced by AAA in 2026).
+    columns:
+      - name: symbol
+        description: Ticker.
+      - name: valid_from
+        description: First day in the index.
+      - name: valid_to
+        description: First day out; empty while still a member.
+      - name: added_kind
+        description: How the symbol entered.
+      - name: added_by_news
+        description: Pretend notice id.
+      - name: removed_by_news
+        description: Pretend notice id.
+      - name: built_at
+        description: Pretend build time.

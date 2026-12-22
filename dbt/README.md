@@ -23,7 +23,8 @@ Threads: 4. Packages: none (generic tests in `macros/tests`), so `dbt deps` need
 | staging | stg_daily_prices | symbol, trade_date | OHLC repaired, flags: off calendar, zero volume, gaps, limit breach, extreme move |
 | marts | fct_daily_prices | symbol, session | on-calendar rows only; the app's price table; incremental (check: `python scripts/check_incremental.py`) |
 | marts | dim_trading_calendar | session | session_idx, next sessions D+1..D+3 |
-| marts | dim_symbol | symbol | history range, in_vn30, in_hose |
+| marts | dim_symbol | symbol | history range, in_vn30, in_hose (today), ever_in_vn30 |
+| marts | dim_vn30_membership | symbol, period | VN30 membership history (contract v4): point-in-time universe for backtests |
 | marts | mart_indicators | symbol, session | MA5/20/50, RSI14, ATR14 (simple averages), vol_ratio20, ret_t2/ret_t3 (future labels) |
 | marts | mart_data_quality | symbol (+ `_ALL_`) | counts of every quality flag |
 | snapshots | snap_universe | symbol, grp, period | VN30/HOSE membership history from the first run on (`dbt snapshot`) |

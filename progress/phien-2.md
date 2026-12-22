@@ -75,14 +75,16 @@
   HGB ngưỡng lồng: bán ATC D+2 vẫn tốt nhất (CAGR 4,0% vs ≤ 2,4%). HGB p>=0,55: giữ lâu hơn, chốt lời xa, không cắt lỗ cho
   CAGR 7,9% vs 5,1% (lồng), DD tương đương; chủ yếu do giữ lâu hơn (86% thoát vì hết hạn), dễ bị thiên lệch sống sót thổi phồng.
   Cắt lỗ ATR không giúp ở cả hai nhóm. signals.tonight giữ luật bán ATC D+2, câu hold_rule và README trỏ tới atr_exits.md. 73 test xanh.
+- Đề xuất 1, phần dbt: merge main (giao kèo v4). source raw.vn30_history + seed sample_vn30_history (VNM rời, AAA vào 2026);
+  stg_universe lọc grp not null; stg_vn30_history; marts.dim_vn30_membership (79 khoảng, 71 mã, số phiên, ngày giá đầu/cuối);
+  dim_symbol.ever_in_vn30. Test: đúng 30 mã mỗi phiên (3 với seed), không chồng khoảng, thành viên có giá (warn, so từ 5/1/2015):
+  tất cả qua. dev 64 pass 2 warn cũ; ci 65 pass 1 warn; check_docs 0 thiếu.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
 - Đề xuất 1 (Sora giao 22/12 sau khi Phiên 1 xong giao kèo v4): lọc lệnh backtest theo thành phần rổ VN30 tại ngày tín hiệu.
 
 ## Tiếp theo
-- dbt: source raw.vn30_history, stg_universe lọc grp not null (glob universe/*.parquet giờ gặp cả file lịch sử),
-  stg_vn30_history, marts.dim_vn30_membership, dim_symbol.ever_in_vn30; test 30 mã mỗi phiên, không chồng khoảng; seed mẫu.
 - backtest: universe "VN30_PIT" (mọi mã từng thuộc rổ + cột in_universe theo ngày); dataset/tín hiệu chỉ dòng thuộc rổ ngày S;
   chạy lại mọi báo cáo; reports/survivorship.md so rổ hiện tại vs rổ theo thời gian.
 

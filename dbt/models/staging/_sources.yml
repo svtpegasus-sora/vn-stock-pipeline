@@ -32,8 +32,32 @@ sources:
             description: API the row came from.
           - name: ingested_at
             description: When the downloader wrote the row (UTC).
+      - name: vn30_history
+        description: >
+          VN30 membership history from public HOSE notices (contract v4), one row per membership period, from
+          2014-07-28. Member on day d when valid_from <= d and (valid_to is null or d < valid_to).
+        meta:
+          external_location: >-
+            read_parquet('{{ env_var("DATA_DIR", env_var("VN_STOCK_DATA", "D:/Projects/Stock/data")) | replace("\\", "/") }}/raw/universe/vn30_history.parquet')
+        columns:
+          - name: symbol
+            description: Ticker.
+          - name: valid_from
+            description: First day in VN30.
+          - name: valid_to
+            description: First day out of VN30; null while still a member.
+          - name: added_kind
+            description: "'first list' (2014-07), 'review' (periodic) or 'replacement' (between reviews)."
+          - name: added_by_news
+            description: HOSE news id of the notice that added the symbol.
+          - name: removed_by_news
+            description: HOSE news id of the notice that removed it.
+          - name: built_at
+            description: When Phiên 1 built the file.
       - name: universe
-        description: Current index memberships, one Parquet per group (VN30, HOSE). Columns symbol, grp, as_of.
+        description: >
+          Current index memberships, one Parquet per group (VN30, HOSE) with columns symbol, grp, as_of. The glob also
+          matches vn30_history.parquet (no grp column); stg_universe drops those rows.
         meta:
           external_location: >-
             read_parquet('{{ env_var("DATA_DIR", env_var("VN_STOCK_DATA", "D:/Projects/Stock/data")) | replace("\\", "/") }}/raw/universe/*.parquet', union_by_name = true)

@@ -4,7 +4,7 @@
 
 Deterministic (fixed random seed). 4 symbols x ~300 sessions. Includes the quirks staging must handle:
 one duplicate key (older ingested_at), one row whose high/low do not bracket open/close, one zero-volume
-session, and a 2-session suspension for one symbol. Moves stay inside the 7% HOSE limit.
+session, and a 2-session suspension for one symbol. Also a VN30 membership history (3 members, one change). Moves stay inside the 7% HOSE limit.
 """
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ import random
 from pathlib import Path
 
 SEEDS = Path(__file__).resolve().parents[1] / "seeds"
-SYMBOLS = {"FPT": 95_000, "HPG": 26_000, "VNM": 62_000, "AAA": 8_500}  # AAA: not in VN30
-VN30 = ["FPT", "HPG", "VNM"]
+SYMBOLS = {"FPT": 95_000, "HPG": 26_000, "VNM": 62_000, "AAA": 8_500}  # VNM left VN30 in 2026, AAA joined
+VN30 = ["FPT", "HPG", "AAA"]  # today's list, consistent with sample_vn30_history
 START = dt.date(2025, 6, 2)
 N_SESSIONS = 300
 HOLIDAYS = {dt.date(2025, 9, 1), dt.date(2025, 9, 2), dt.date(2026, 1, 1)} | {
@@ -77,6 +77,15 @@ def main():
         w.writerow(["symbol", "grp", "as_of"])
         w.writerows([[s, "VN30", "2026-12-22"] for s in VN30])
         w.writerows([[s, "HOSE", "2026-12-22"] for s in SYMBOLS])
+    # VN30 membership history (contract v4): 3 members at all times; VNM leaves on the 2026 review, AAA joins
+    review = "2026-02-02"
+    with open(SEEDS / "sample_vn30_history.csv", "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["symbol", "valid_from", "valid_to", "added_kind", "added_by_news", "removed_by_news", "built_at"])
+        w.writerow(["FPT", START.isoformat(), "", "first list", "", "", INGESTED])
+        w.writerow(["HPG", START.isoformat(), "", "first list", "", "", INGESTED])
+        w.writerow(["VNM", START.isoformat(), review, "first list", "", "1", INGESTED])
+        w.writerow(["AAA", review, "", "review", "1", "", INGESTED])
     print(f"{len(rows)} price rows, {days[0]} -> {days[-1]}")
 
 
