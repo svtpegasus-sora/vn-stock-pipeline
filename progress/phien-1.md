@@ -49,13 +49,17 @@
     `dbt/target/manifest.json`; lịch Dagster tắt sẵn để không chạy trùng Task Scheduler), `requirements-orchestration.txt`, 2 test.
     .venv wt-p1 giờ khoảng 1,2 GB.
 
+- 22/12 14:40: phiên này lỡ bắt đầu viết dbt vào wt-p2 đúng lúc phiên "Pipeline VN30 phiên 2" (Sora mở riêng) làm A0.
+  Đã chuyển file của mình ra `D:\Projects\Stock\_ban-giao-p2-tu-phien1\` (có README liệt kê file cần phiên 2 kiểm tra lại),
+  không xóa, không commit gì của phiên 2. Đã bàn giao wt-p2; từ nay Phiên 1 không đụng wt-p2.
+
 ## Đang làm
-- Phiên 1 tạm xong. Phiên này chuyển sang làm Phiên 2 (wt-p2) theo lời Sora.
+- Chờ lần chạy đầu của `VnStock_DailyIngest` (22/12 16:00).
 
 ## Tiếp theo
 - Kiểm tra lần chạy đầu của `VnStock_DailyIngest` (22/12 16:00): đọc `data/logs/ingest.log`, có `run_all done` và file
   `data/raw/foreign_flows/2026-12-22.parquet`.
-- Khi Phiên 2 có `dbt/`: chạy `dbt parse` để Dagster thấy model dbt; kiểm tra `dagster dev -m orchestration.definitions`.
+- Khi Phiên 2 xong dbt và tín hiệu (đã merge vào main): nối Dagster với dbt, chạy `dbt parse` để Dagster thấy model dbt; kiểm tra `dagster dev -m orchestration.definitions`.
 
 ## Đề xuất
 - Lịch sử thành phần VN30 (từ thông báo rà soát của HOSE) để giảm thiên lệch sống sót khi backtest.
