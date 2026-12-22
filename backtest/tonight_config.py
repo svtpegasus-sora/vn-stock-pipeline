@@ -10,7 +10,7 @@ ATR exits replace ATC D+2 only if the nested ATR variant's CAGR is higher for th
 
     python -m backtest.tonight_config
 
-Writes backtest/reports/tonight_config.md and .csv. Results come from past data and are not investment advice.
+Writes backtest/reports/tonight_config.md, .csv and tonight_config_equity.csv. Results come from past data and are not investment advice.
 """
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def evaluate(preds: dict, prices: pd.DataFrame, cal, params: E.Params = E.Params
     levels = f[["symbol", "trade_date", "close", "atr14"]].rename(columns={"trade_date": "signal_date", "close": "ref"})
     levels["signal_date"] = levels["signal_date"].astype(E.NS)
     paths = Paths(prices)
-    rows, choices, yearly = [], [], []
+    rows, choices, yearly, curves = [], [], [], {}
     for name, pred in preds.items():
         sig, ch = nested_signals(pred, prices, cal, "p_hgb", params=params)
         base, _ = E.run(prices, sig, cal, params)
@@ -56,12 +56,15 @@ def evaluate(preds: dict, prices: pd.DataFrame, cal, params: E.Params = E.Params
         s.pop("params")
         rows.append({"config": name, "exit": "ATC D+2", "avg_hold_sessions": 2.0, **s})
         yearly.append(by_year(base).add_prefix(f"{name} "))
+        curves[name] = E.equity_curve(base, params)
         nested_t, vch = nested_variant(run_variants(base, levels, paths, params))
         s = E.summarize(nested_t, sleeve_params(params, max(EXTRA_GRID)))
         s.pop("params")
         rows.append({"config": name, "exit": "ATR (lồng)", "avg_hold_sessions": hold_sessions(nested_t, cal), **s})
         choices.append(ch.assign(config=name).merge(vch, on="year", how="left"))
-    return pd.DataFrame(rows), pd.concat(choices, ignore_index=True), pd.concat(yearly, axis=1)
+    eq = pd.DataFrame(curves).sort_index().ffill()
+    eq.index.name = "exit_date"
+    return pd.DataFrame(rows), pd.concat(choices, ignore_index=True), pd.concat(yearly, axis=1), eq
 
 
 def yearly_md(y: pd.DataFrame) -> str:
@@ -90,10 +93,11 @@ def main():
     with connect() as con:
         cal = load_calendar(con)
         preds, prices = predictions(con)
-    res, choices, yearly = evaluate(preds, prices, cal)
+    res, choices, yearly, eq = evaluate(preds, prices, cal)
     dec = decide(res)
     REPORTS.mkdir(exist_ok=True)
     res.to_csv(REPORTS / "tonight_config.csv", index=False)
+    eq.to_csv(REPORTS / "tonight_config_equity.csv")  # ATC D+2 equity per config (used by the dashboard)
     show = res.drop(columns=["total_pnl"]).set_index(["config", "exit"])
     text = "\n".join([
         "# Cấu hình cho signals.tonight (VN30 theo thời gian, tín hiệu từ 2019)", "", f"> {DISCLAIMER}", "",
