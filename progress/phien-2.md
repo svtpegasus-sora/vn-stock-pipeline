@@ -15,14 +15,18 @@
 - A2: marts.fct_daily_prices (chỉ dòng trong lịch), dim_trading_calendar (session_idx, năm/quý/tháng/thứ, phiên D+1..D+3),
   dim_symbol (412 mã, in_vn30 30 mã), mart_indicators (MA5/20/50, RSI14 và ATR14 kiểu trung bình đơn giản, vol_ratio20 so với
   20 phiên trước, ret_t2/ret_t3 là nhãn tương lai). Đã đối chiếu FPT với pandas: lệch 0. 41 test xanh cả ci và dev.
+- A3: test error trên fct: high >= low và bao open/close, giá > 0, KL >= 0; test warn: vượt biên độ 7% (5026 phiên, phần lớn
+  là phiên chào sàn, thời gian ở HNX/UPCoM), khoảng trống phiên (117), mã VN30 chậm cập nhật. marts.mart_data_quality theo mã
+  + dòng `_ALL_` (93% dòng sạch; 31 phiên > 30%). ci: 49 pass 1 warn; dev: 48 pass 2 warn.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
 - (không có)
 
 ## Tiếp theo
-- A3: test high >= low, giá > 0 (error); vượt biên độ 7% và khoảng trống ngày (warn); bảng marts.mart_data_quality theo mã
-  (số dòng, trùng, nến sửa, KL 0, phiên thiếu, vượt biên độ, ngoài lịch, độ trễ so với phiên cuối).
+- Gộp mốc A (A0-A3) vào main theo quy tắc 13.
+- B0: backtest/engine.py (pandas) + tests/…: tín hiệu tới D-1, mua mở cửa D, bán ATC (đóng cửa) D+2; phí 0,15%/chiều,
+  thuế bán 0,1%; lô 100; bỏ lệnh khi mở cửa >= trần (prev_close * 1,07, xấp xỉ vì giá đã điều chỉnh).
 
 ## Vướng mắc
 - (chưa có)

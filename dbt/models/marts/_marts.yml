@@ -9,6 +9,18 @@ models:
       - unique_combination_of_columns:
           arguments:
             combination_of_columns: [symbol, trade_date]
+      - expression_is_true:
+          name: fct_daily_prices_high_ge_low
+          arguments:
+            expression: "high >= low and high >= greatest(open, close) and low <= least(open, close)"
+      - expression_is_true:
+          name: fct_daily_prices_prices_positive
+          arguments:
+            expression: "close > 0 and coalesce(open, 1) > 0 and coalesce(high, 1) > 0 and coalesce(low, 1) > 0"
+      - expression_is_true:
+          name: fct_daily_prices_volume_non_negative
+          arguments:
+            expression: "coalesce(volume, 0) >= 0"
     columns:
       - name: symbol
         description: Ticker.
@@ -163,3 +175,40 @@ models:
         description: FUTURE. close of the 2nd next session / close - 1. Label only.
       - name: ret_t3
         description: FUTURE. close of the 3rd next session / close - 1. Label only.
+
+  - name: mart_data_quality
+    description: >
+      Data quality summary, one row per symbol (plus symbol '_ALL_' for the whole dataset). Counts come from
+      stg_daily_prices, so rows dropped from the fact table (off calendar) are visible here.
+    columns:
+      - name: symbol
+        description: Ticker, or '_ALL_' for the total.
+        tests: [unique, not_null]
+      - name: in_vn30
+        description: In today's VN30 list.
+      - name: first_date
+        description: First row date.
+      - name: last_date
+        description: Last row date.
+      - name: n_rows
+        description: Rows after de-duplication (staging).
+      - name: n_duplicates_dropped
+        description: Raw rows dropped as duplicates of (symbol, trade_date).
+      - name: n_off_calendar
+        description: Rows on dates that are not market sessions (dropped from fct_daily_prices).
+      - name: n_ohlc_repaired
+        description: Rows whose high/low were repaired to cover open/close.
+      - name: n_zero_volume
+        description: Sessions with no matched volume.
+      - name: n_missing_sessions
+        description: Market sessions without a row between first_date and last_date.
+      - name: n_limit_breach
+        description: Sessions moving beyond the HOSE 7% limit plus tolerance.
+      - name: n_extreme_move
+        description: Sessions moving more than 30%.
+      - name: n_null_ohlv
+        description: Rows with open, high, low or volume null.
+      - name: sessions_behind
+        description: Market sessions between last_date and the last session in the calendar (0 = up to date).
+      - name: share_clean
+        description: Share of rows with no flag set (repaired, zero volume, limit breach, off calendar).
