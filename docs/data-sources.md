@@ -1,0 +1,54 @@
+# Nguồn dữ liệu giá ngày (M0)
+
+Thăm dò ngày 22/12/2026 lúc 13:26 giờ VN bằng `python -m ingest.probe_sources` với FPT, VNM, HPG, lịch sử từ 1/1/2015.
+Mỗi lần gọi cách nhau ít nhất 3 giây, User-Agent `vn-stock-pipeline/0.1 (...)`, không đăng nhập.
+Phản hồi gốc lưu ở `D:\Projects\Stock\data\raw\_probe\<nguồn>\`, tóm tắt ở `report_20261222_1326.json`.
+
+## Kết quả
+
+| Nguồn | Endpoint | Có dữ liệu | Từ ngày | Số phiên 2015 → nay | Đơn vị | Đã điều chỉnh | Ghi chú |
+|---|---|---|---|---|---|---|---|
+| VNDirect dchart | `GET dchart-api.vndirect.com.vn/dchart/history` (kiểu TradingView UDF) | Có | 5/1/2015 (theo `from` yêu cầu) | 2986 | nghìn đồng | Có | Có nến hôm nay khi phiên chưa đóng |
+| Vietcap | `POST trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart` | Có | 11/6/2009 (từ lúc niêm yết) | 2988 từ 2015 (4378 tổng) | đồng | Có | Có thêm giá trị giao dịch tích lũy; có nến hôm nay |
+| Entrade (DNSE) | `GET services.entrade.com.vn/chart-api/v2/ohlcs/stock` | Có | 5/1/2015 | 2985 | nghìn đồng | Có | Chỉ tới phiên hôm trước; hệ số điều chỉnh hơi khác hai nguồn trên |
+| VNDirect finfo | `GET finfo-api.vndirect.com.vn/v4/stock_prices` | Không | | | | | Hết thời gian kết nối cả 3 lần thử |
+| Yahoo Finance | `query1.finance.yahoo.com/v8/finance/chart/FPT.VN` | Có | 1/1/2015 | 3105 | đồng | `close` chỉ điều chỉnh tách cổ phiếu; có thêm `adjclose` | Có khoảng 180 dòng ngày nghỉ khối lượng 0 và vài dòng giá rỗng; điều khoản cấm truy cập tự động |
+
+Đối chiếu giá đóng cửa (đồng), cho thấy cả ba nguồn VN đều đã điều chỉnh lùi theo cổ tức và chia tách:
+
+| Mã, ngày | VNDirect dchart | Vietcap | Entrade | Yahoo `close` | Yahoo `adjclose` |
+|---|---|---|---|---|---|
+| FPT 1/6/2015 | 6 892 | 6 892 | 7 090 | 9 974 | 6 845 |
+| VNM 1/6/2015 | 27 821 | 27 836 | 28 060 | 51 119 | 27 842 |
+| HPG 1/6/2015 | 2 349 | 2 349 | 2 350 | 2 575 | 2 332 |
+
+- VNDirect dchart và Vietcap trùng nhau 2986/2986 ngày; giá đóng cửa lệch quá 2% chỉ 1 ngày (VNM 13/5/2025); khối lượng lệch trên 1% ở 3 đến 8 ngày mỗi mã.
+- Không nguồn nào trả giá chưa điều chỉnh, trừ Yahoo (không dùng). Giao kèo vì thế chỉ có giá đã điều chỉnh (`is_adjusted = true`).
+
+## Giới hạn tốc độ
+Không nguồn nào công bố giới hạn. Lúc thăm dò, các lần gọi cách nhau 3 giây không gặp HTTP 429 nào.
+Pipeline giữ tối thiểu 3 giây mỗi lần gọi, thử lại tối đa 3 lần (chờ 10, 20 giây), không thử lại lỗi 4xx trừ 429.
+
+## Điều khoản sử dụng (đọc ngày 22/12/2026, không phải ý kiến pháp lý)
+- **Vietcap** (vietcap.com.vn/dieu-khoan-su-dung-chinh-sach-bao-mat): cho tải xuống và in "để sử dụng cho mục đích cá nhân";
+  cấm sao chép, phân phối, kinh doanh nội dung "dưới bất kỳ hình thức nào". Không nói về truy cập tự động hay giới hạn tốc độ.
+  Điều khoản riêng của trang bảng giá trading.vietcap.com.vn chưa đọc.
+- **VNDirect**: trang vndirect.com.vn trả HTTP 403 với công cụ đọc tự động, chưa đọc được điều khoản. Cần Sora mở bằng trình duyệt để kiểm tra.
+- **Entrade / DNSE** (dnse.com.vn/dieu-khoan-dich-vu): trang tổng hợp không nói về truy cập tự động hay phân phối lại;
+  điều khoản chi tiết nằm trong file PDF và trang developers.dnse.com.vn, chưa đọc.
+- **Yahoo** (legal.yahoo.com, điều 2(d)(9)): cấm thu thập dữ liệu "using any automated means ... robots, spiders, scrapers"
+  khi chưa có phép trước; cấm dùng cho mục đích thương mại. **Không dùng Yahoo trong pipeline.**
+
+Hệ quả cho dự án: chỉ dùng cho nghiên cứu cá nhân, không phân phối lại dữ liệu gốc. Repo không commit file dữ liệu
+(`data/` nằm trong `.gitignore`); CI dùng dữ liệu mẫu tự tạo (seed).
+
+## Lựa chọn
+- **Nguồn chính: VNDirect dchart.** Gọi GET đơn giản theo khoảng ngày `from`/`to`, hợp với tải gia tăng; khớp Vietcap.
+- **Dự phòng 1: Vietcap.** Cùng giá trị điều chỉnh, đơn vị đồng; dùng khi dchart lỗi và để đối chiếu chéo.
+- **Dự phòng 2: Entrade.** Hệ số điều chỉnh hơi khác, chỉ dùng khi cả hai nguồn trên lỗi; cột `source` ghi rõ nguồn từng dòng.
+- Một mã chỉ lấy từ một nguồn trong một lần ghi (không trộn nguồn trong cùng lịch sử một mã), để chuỗi giá điều chỉnh nhất quán.
+
+## Rủi ro
+- Đây là API phục vụ biểu đồ trên web, không có cam kết ổn định; có thể đổi định dạng hoặc chặn bất cứ lúc nào.
+- Giá đã điều chỉnh thay đổi sau mỗi sự kiện doanh nghiệp: bộ tải phải phát hiện và ghi lại toàn bộ lịch sử mã đó.
+- Danh sách VN30 lấy từ `trading.vietcap.com.vn/api/price/symbols/getByGroup?group=VN30` (30 mã, 22/12/2026).

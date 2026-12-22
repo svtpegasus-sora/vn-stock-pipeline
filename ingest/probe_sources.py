@@ -11,11 +11,7 @@ from __future__ import annotations
 
 import json
 import sys
-import time
 from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
-
-import requests
 
 from ingest.http import DATA_ROOT, PoliteSession
 
@@ -86,7 +82,8 @@ def yahoo(s: PoliteSession, sym: str, now: datetime):
     return r.content, "json", rows
 
 
-SOURCES = {"yahoo": yahoo, "vietcap": vietcap, "vndirect_dchart": vndirect_dchart,
+# yahoo() kept for the record only: Yahoo terms forbid automated collection (docs/data-sources.md).
+SOURCES = {"vietcap": vietcap, "vndirect_dchart": vndirect_dchart,
            "vndirect_finfo": vndirect_finfo, "entrade": entrade}
 
 
