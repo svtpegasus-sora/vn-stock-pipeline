@@ -51,16 +51,29 @@
   VN30/HOSE từ lần chạy đầu (22/12/2026: 30 + 412 dòng); chạy lại không tạo trùng. check_docs kiểm cả snapshot: 0 thiếu.
 - Việc thêm 3: `python -m backtest.sensitivity` → reports/fee_sensitivity.md. HGB p>=0,55 top3: +0,39%/lệnh khi phí 0,
   +0,27% ở 0,15%, ~0 ở 0,25%, âm ở 0,35%; luật ma5_over_ma20_trend hết lãi từ phí 0,15%. Hòa vốn của mô hình ≈ phí 0,25%/chiều.
+- Việc thêm 4: backtest/compare.py (`python -m backtest.compare`): 10 chiến lược cùng giai đoạn 2018+ (HGB/logreg × 3 ngưỡng,
+  3 luật, mốc) → reports/compare_strategies.csv, equity_curves.csv, yearly_returns.csv.
+- Việc thêm 5: `python -m backtest.report_html` → backtest/reports/index.html (tự chứa, không thư viện ngoài): đường vốn thang log
+  4 chiến lược (chú giải, nhãn cuối đường, tooltip, số kiểu Việt Nam), bảng số liệu, so sánh, theo năm, độ nhạy phí; sáng/tối.
+  Kiểm tra bằng Edge không giao diện (chỉ DOM, không chụp ảnh): 0 lỗi JS, nhãn không tràn.
+- Gộp vào main (2160227). Toàn bộ: ruff sạch, pytest 63 pass (tests + backtest + signals), dbt ci 52 pass 1 warn.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- (không có)
+- (không có) Đã xong A0-A4, B0-B4 và cả 5 Việc thêm. Dừng theo quy tắc 14.
 
 ## Tiếp theo
-- Việc thêm 4 (so sánh nhiều chiến lược): đã có trong model_summary (6 cấu hình mô hình, 3 luật, mốc) và fee_sensitivity;
-  thêm backtest/compare.py gom mọi chiến lược thành một bảng + đường vốn theo năm (csv) để dùng cho báo cáo HTML.
-- Việc thêm 5: backtest/report_html.py → backtest/reports/index.html (bảng + biểu đồ SVG tự vẽ, không thư viện ngoài).
+- Chờ Sora chọn trong mục Đề xuất; không tự mở rộng phạm vi.
+- Chạy hằng ngày (tay): sau `python -m ingest.daily` → `cd dbt; dbt build` → `python -m signals.tonight`
+  (→ `python -m backtest.report_html` nếu muốn làm mới báo cáo).
+
+## Đề xuất (chưa làm, chờ Sora)
+1. Backtest không thiên lệch sống sót: dùng snapshots.snap_universe (bắt đầu từ 22/12/2026) và thêm lịch sử rổ VN30 từ
+   thông báo rà soát của HOSE (cần Phiên 1 tải và thêm vào giao kèo).
+2. Huấn luyện trên toàn HOSE (412 mã) rồi lọc VN30 khi ra tín hiệu: nhiều dữ liệu hơn, có thể ổn định AUC; cần lọc thanh khoản.
+3. Chọn ngưỡng xác suất bằng walk-forward lồng (ngưỡng chọn trên năm trước) để bỏ thiên lệch chọn ngưỡng trong báo cáo.
+4. Backtest riêng chốt lời/cắt lỗ theo ATR trong phiên chiều D+2 (hiện chỉ để tham khảo).
+5. Lịch chạy hằng ngày: sau ingest.daily chạy `dbt build` rồi `python -m signals.tonight` (có thể gắn vào Dagster của Phiên 1).
 
 ## Vướng mắc
-- Cần Phiên 1 (pytest.ini thuộc Phiên 1): thêm `backtest signals` vào `testpaths` để CI chạy test của Phiên 2
-  (hiện `testpaths = tests`; test Phiên 2 nằm trong backtest/tests và signals/tests). Chạy tay: `pytest backtest signals`.
+- (không có) Yêu cầu testpaths/CI cho test Phiên 2 đã được Phiên 1 xử lý (57b538d).
