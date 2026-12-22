@@ -51,6 +51,7 @@ def test_run_step_logs_and_reports_timeout(tmp_path, monkeypatch):
 
 def test_run_all_stops_before_transform_when_prices_fail(monkeypatch):
     called = []
+    monkeypatch.setattr(run_all.quality, "main", lambda argv: 0)
     monkeypatch.setattr(run_all.daily, "main", lambda argv: 1)
     monkeypatch.setattr(run_all.foreign, "main", lambda argv: 0)
     monkeypatch.setattr(run_all.transform, "run", lambda: called.append(1) or 0)
@@ -59,6 +60,7 @@ def test_run_all_stops_before_transform_when_prices_fail(monkeypatch):
 
 def test_run_all_foreign_failure_does_not_block_signals(monkeypatch):
     called = []
+    monkeypatch.setattr(run_all.quality, "main", lambda argv: 1 / 0)   # a crash in the checks changes nothing
     monkeypatch.setattr(run_all.daily, "main", lambda argv: 0)
     monkeypatch.setattr(run_all.foreign, "main", lambda argv: 1)
     monkeypatch.setattr(run_all.transform, "run", lambda: called.append(1) or 0)

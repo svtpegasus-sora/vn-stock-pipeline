@@ -3,6 +3,7 @@
 Owner: Phiên 1 (`ingest/`). Consumers: Phiên 2 (dbt), `app/`. Changes to this file are announced in
 `progress/phien-1.md` and need a new `contract_version` line below.
 
+contract_version: 5 (2026-12-22): raw-layer quality checks (`quality/raw_checks.parquet`, `raw_issues.parquet`).
 contract_version: 4 (2026-12-22): VN30 membership history added (`raw/universe/vn30_history.parquet`);
   `daily_prices` also holds 5 former VN30 stocks that left HOSE (FLC, HNG, HVG, ITA, ROS).
 contract_version: 3 (2026-12-22): foreign-flow snapshots added (`raw/foreign_flows/`).
@@ -86,6 +87,24 @@ contract_version: 1 (2026-12-22)
 | added_kind | string | no | `first list` (2014-07 list), `review` (periodic list) or `replacement` (between reviews) |
 | added_by_news / removed_by_news | int64 | yes | HOSE news id of the notice (open with `https://www.hsx.vn/tin-tuc/x/<id>`) |
 | built_at | timestamp (us, UTC) | no | When the file was built |
+
+## Quality checks (v5)
+- `D:\Projects\Stock\data\quality\raw_checks.parquet`: one row per check, replaced after every daily run
+  (`python -m ingest.quality`, also the last step of `ingest.run_all`). Meant for a dashboard "data health" panel.
+- `raw_issues.parquet`: the rows behind a warn/fail (at most 200 per check).
+
+| Column | Parquet type | Null | Meaning |
+|---|---|---|---|
+| check_id | string | no | `schema`, `duplicates`, `freshness`, `session_gaps`, `price_sanity`, `limit_moves`, `foreign_flows`, `vn30_history`, `last_run` |
+| area | string | no | Group, Vietnamese: Cấu trúc, Trùng lặp, Độ mới, Đầy đủ, Hợp lý, Vận hành |
+| question | string | no | What the check asks, in plain Vietnamese (show this to readers) |
+| status | string | no | `pass`, `warn` (look at it, often explained: holidays, suspensions, adjusted-price rounding) or `fail` |
+| value | double | yes | The measured number (rows, days, members) |
+| threshold | string | no | What counts as pass |
+| detail | string | no | One-line result in Vietnamese |
+| checked_at | timestamp (us, UTC) | no | When the checks ran |
+
+`raw_issues`: `check_id` string, `symbol` string (null if not about one symbol), `trade_date` date32 (nullable), `detail` string.
 
 ## Not in this contract (yet)
 - Unadjusted prices, foreign-flow history before 2026-12-22, index values, membership of other indices.

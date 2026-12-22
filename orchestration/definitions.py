@@ -15,7 +15,7 @@ from pathlib import Path
 
 import dagster as dg
 
-from ingest import daily, foreign, transform, universe
+from ingest import daily, foreign, quality, transform, universe
 from ingest.http import PoliteSession
 from ingest.sources import VN_TZ
 from ingest.store import prices_dir
@@ -81,7 +81,16 @@ def signals_tonight(context: dg.AssetExecutionContext) -> dg.MaterializeResult:
     return dg.MaterializeResult(metadata={"warehouse": str(transform.warehouse(repo))})
 
 
-assets.append(signals_tonight)
+@dg.asset(group_name="ingest", deps=[raw_daily_prices, foreign_flows],
+          description="Raw-layer data-quality checks (data/quality/raw_checks.parquet, contract v5).")
+def raw_quality_checks(context: dg.AssetExecutionContext) -> dg.MaterializeResult:
+    now = datetime.now(VN_TZ)
+    checks = quality.run_checks(now=now)
+    quality.write(checks, now)
+    return dg.MaterializeResult(metadata={c.check_id: f"{c.status}: {c.detail}" for c in checks})
+
+
+assets += [signals_tonight, raw_quality_checks]
 ingest_job = dg.define_asset_job("daily_ingest", selection=[raw_daily_prices, foreign_flows])
 # everything the daily task does; a failed asset stops the ones downstream of it
 pipeline_job = dg.define_asset_job("daily_pipeline", selection=dg.AssetSelection.all() - dg.AssetSelection.assets(hose_universe))
