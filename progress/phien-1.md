@@ -25,15 +25,21 @@
 - M5: README.md tiếng Anh (bài toán, kiến trúc mermaid, cách chạy, giới hạn), docs/architecture.md (sơ đồ mermaid, bảng thành phần,
   lý do thiết kế). Còn thiếu ảnh demo (xem Vướng mắc).
 
+- Việc thêm 1: `docs/postgres/` (docker-compose PostgreSQL 16, `.env.example`, profile dbt-postgres mẫu, hướng dẫn). Chỉ viết file, chưa chạy.
+- Việc thêm 2 (phần code): `ingest/universe.py` (danh sách VN30, HOSE từ Vietcap; 412 mã cổ phiếu HOSE, bỏ ETF và chứng chỉ quỹ),
+  `@GROUP` trong backfill/daily, `--missing` để chạy tiếp khi bị ngắt. Giao kèo lên v2 (thư mục `daily_prices` có thể có mã ngoài VN30,
+  thêm `data/raw/universe/<GROUP>.parquet`). 33 test xanh.
+
 ## Đang làm
-- Việc thêm: viết sẵn docker-compose.yml PostgreSQL và profile dbt-postgres (chỉ viết file, không chạy).
+- Việc thêm 2: đang tải toàn HOSE (`python -m ingest.backfill @HOSE --missing`, chạy nền, log ở `data/logs/backfill_hose.txt`).
 
 ## Tiếp theo
-- Việc thêm, theo thứ tự: (1) `deploy/postgres/docker-compose.yml` + `deploy/postgres/profiles.example.yml` (dbt-postgres), chỉ viết
-  file; (2) mở rộng ra toàn HOSE: lấy danh sách mã HOSE (Vietcap getByGroup?group=HOSE), backfill chạy nền, ước tính ~400 mã x 3 s;
-  (3) dữ liệu khối ngoại: thăm dò nguồn trước, ghi vào docs/data-sources.md; (4) Dagster: chỉ làm khi Sora đồng ý thêm phụ thuộc lớn.
+- Nếu bị ngắt: chạy lại đúng lệnh `python -m ingest.backfill @HOSE --missing` trong wt-p1 (chỉ tải mã chưa có file).
+- Xong thì kiểm tra số dòng mỗi mã bằng DuckDB, ghi tóm tắt vào docs/data-sources.md (mục HOSE), commit, gộp vào main.
+- Sau đó: Việc thêm 3 (thăm dò dữ liệu khối ngoại, chỉ ghi docs), Việc thêm 4 (Dagster) cần Sora đồng ý thêm phụ thuộc lớn.
 
 ## Vướng mắc
+- Báo Phiên 2: giao kèo lên v2. `daily_prices/` sẽ có ~412 mã HOSE, cần lọc theo `data/raw/universe/VN30.parquet` nếu chỉ muốn VN30.
 - Ảnh demo cho README: quy tắc không cho mở ảnh trên máy, nên mình không tự chụp rồi kiểm tra được. Sora chụp màn hình
   `streamlit run app/streamlit_app.py` và lưu vào `docs/img/demo.png`, hoặc cho phép mình chụp bằng trình duyệt không giao diện.
 - Cần Phiên 2: CI chạy `dbt build --target ci` trong `dbt/` với `DBT_PROFILES_DIR=dbt`, nên `dbt/profiles.yml` cần target `ci`
