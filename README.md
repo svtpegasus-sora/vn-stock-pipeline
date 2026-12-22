@@ -60,12 +60,17 @@ Logs go to `<VN_STOCK_DATA>\logs\ingest.log`. Exit code is 1 if any symbol faile
 
 ### Scheduling and orchestration
 
-- **Windows Task Scheduler** (production): task `VnStock_DailyIngest` runs `python -m ingest.run_all` (prices for every
-  stored symbol, then the foreign-flow snapshot) at 16:00 Vietnam time on weekdays, only while the user is logged on.
-  Disable: `schtasks /Change /TN VnStock_DailyIngest /DISABLE`; remove: `schtasks /Delete /TN VnStock_DailyIngest /F`.
+- **Windows Task Scheduler** (production): task `VnStock_DailyIngest` runs `python -m ingest.run_all` at 16:00 Vietnam
+  time on weekdays, only while the user is logged on: prices for every stored symbol, the foreign-flow snapshot, then
+  `dbt build` and `python -m signals.tonight` (`ingest/transform.py`) using the code and warehouse of the `main`
+  checkout. A failed step stops the steps that depend on it (no dbt build after a price failure, no signals after a
+  failed build); each step logs to `<VN_STOCK_DATA>\logs\` (`ingest.log`, `dbt_build.log`, `signals_tonight.log`).
+  `--ingest-only` skips dbt and signals. Disable: `schtasks /Change /TN VnStock_DailyIngest /DISABLE`; remove:
+  `schtasks /Delete /TN VnStock_DailyIngest /F`.
 - **Dagster** (optional, `pip install -r requirements-orchestration.txt`): `dagster dev -m orchestration.definitions`
-  shows the asset graph (universe → prices → foreign flows → dbt models) with run history. Its schedule exists but is
-  off by default so it never duplicates the Windows task.
+  shows the asset graph (universe → prices → foreign flows; prices → dbt models → signals_tonight) with run history.
+  Job `daily_pipeline` does what the Windows task does. Its schedule exists but is off by default so it never
+  duplicates the Windows task.
 
 ## Demo
 

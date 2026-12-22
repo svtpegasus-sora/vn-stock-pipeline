@@ -69,11 +69,22 @@
   `2025-12-30.parquet`, `2026-01-08.parquet` (phiên cuối của chúng). Đã sửa `ingest/foreign.py`: chỉ ghi phiên mới nhất, dòng ngày
   cũ chỉ ghi log (tránh ghi đè một ngày đầy đủ bằng 1 dòng); test cập nhật; đã xóa 2 file sai. 84 test xanh.
 
+- Sora đồng ý (22/12 16:43, "đề xuất 7"): gắn `dbt build` và tín hiệu tối nay vào sau lượt tải 16:00, không tạo tác vụ mới.
+  `ingest/transform.py`: chạy `dbt build` rồi `python -m signals.tonight` bằng code và warehouse của thư mục main
+  (`vn-stock-pipeline`, `warehouse/dev.duckdb`); `run_all` gọi sau giá và khối ngoại. Giá lỗi thì không build; build lỗi thì
+  không chạy tín hiệu; khối ngoại lỗi không chặn (tín hiệu không dùng). Log từng bước ở `data/logs/dbt_build.log`,
+  `signals_tonight.log`. Dagster: asset `signals_tonight` sau các model dbt (15 model cha), job `daily_pipeline`, lịch vẫn tắt;
+  sửa thêm: DbtCliResource trỏ thẳng `dbt.exe` của .venv (trước đó lỗi khi manifest có mà .venv không nằm trong PATH).
+  Chạy thử 16:45 (python) và 16:47 (pythonw như tác vụ): dbt PASS 64, WARN 2, ERROR 0 (12 giây); tín hiệu phiên 23/12:
+  ngưỡng 0,70, 0 mã đạt (9 giây). 97 test xanh.
+
 ## Đang làm
-- Không có. Lần chạy tự động kế tiếp: 23/12 16:00.
+- Không có. Lần chạy tự động kế tiếp (lần đầu có dbt và tín hiệu): 23/12 16:00.
 
 ## Tiếp theo
-- Khi Phiên 2 xong dbt và tín hiệu (đã merge vào main): nối Dagster với dbt, chạy `dbt parse` để Dagster thấy model dbt; kiểm tra `dagster dev -m orchestration.definitions`.
+- 23/12 sau 16:00: kiểm tra `ingest.log` có `run_all done ... dbt+signals rc=0` và bảng `signals.signals_tonight` có phiên 24/12.
+- Nếu ứng dụng Streamlit đang mở trên warehouse của thư mục main lúc 16:00, dbt có thể không ghi được (DuckDB khóa file):
+  bước dbt sẽ báo lỗi trong log, chạy lại tay `python -m ingest.transform` sau khi tắt ứng dụng.
 
 ## Đề xuất
 - Dựng lại lịch sử thành phần mỗi kỳ (chạy `scan` cho khoảng mới, `files` các tin mới, `build`) sau mỗi kỳ rà soát

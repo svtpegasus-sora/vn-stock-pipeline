@@ -2,9 +2,11 @@
 
     dagster dev -m orchestration.definitions          # web UI on http://127.0.0.1:3000 (only while it runs)
 
-Assets: hose_universe -> raw_daily_prices -> foreign_flows, and the dbt models (when dbt/ exists and has been
-parsed: `dbt parse` writes dbt/target/manifest.json). The Windows task VnStock_DailyIngest stays the production
-scheduler; the schedule below is defined but off by default, so the two never run the same job twice.
+Assets: hose_universe -> raw_daily_prices -> foreign_flows; raw_daily_prices -> dbt models -> signals_tonight.
+The dbt models and signals use the main checkout (ingest.transform.REPO, the same code and warehouse as the daily
+task); the dbt models appear once that project has been parsed (`dbt parse` or `dbt build` writes
+dbt/target/manifest.json). The Windows task VnStock_DailyIngest stays the production scheduler; the schedule below is
+defined but off by default, so the two never run the same job twice.
 """
 
 import os
@@ -13,14 +15,14 @@ from pathlib import Path
 
 import dagster as dg
 
-from ingest import daily, foreign, universe
+from ingest import daily, foreign, transform, universe
 from ingest.http import PoliteSession
 from ingest.sources import VN_TZ
 from ingest.store import prices_dir
 from ingest.symbols import VN30
 
-REPO = Path(__file__).resolve().parents[1]
-DBT_DIR = Path(os.environ.get("VN_STOCK_DBT_DIR", REPO / "dbt"))
+DBT_DIR = Path(os.environ.get("VN_STOCK_DBT_DIR", transform.REPO / "dbt"))
+os.environ.setdefault("VN_STOCK_WAREHOUSE", str(transform.warehouse()))  # dbt (profiles.yml) and signals share it
 
 
 def _symbols() -> list[str]:
@@ -51,12 +53,9 @@ def foreign_flows(context: dg.AssetExecutionContext) -> dg.MaterializeResult:
                                           "failed": len(failed)})
 
 
-ingest_job = dg.define_asset_job("daily_ingest", selection=[raw_daily_prices, foreign_flows])
-daily_schedule = dg.ScheduleDefinition(job=ingest_job, cron_schedule="0 16 * * 1-5", execution_timezone="Asia/Ho_Chi_Minh",
-                                       default_status=dg.DefaultScheduleStatus.STOPPED)
-
 assets: list = [hose_universe, raw_daily_prices, foreign_flows]
 resources: dict = {}
+signal_deps: list = [raw_daily_prices]
 
 manifest = DBT_DIR / "target" / "manifest.json"
 if manifest.exists():
@@ -67,6 +66,26 @@ if manifest.exists():
         yield from dbt.cli(["build"], context=context).stream()
 
     assets.append(dbt_models)
-    resources["dbt"] = DbtCliResource(project_dir=str(DBT_DIR), profiles_dir=str(DBT_DIR))
+    signal_deps = [dbt_models]
+    resources["dbt"] = DbtCliResource(project_dir=str(DBT_DIR), profiles_dir=str(DBT_DIR), dbt_executable=transform.dbt_exe())
 
-defs = dg.Definitions(assets=assets, jobs=[ingest_job], schedules=[daily_schedule], resources=resources)
+
+@dg.asset(group_name="signals", deps=signal_deps,
+          description="Tonight's T+2 signals (signals.signals_daily) from the main checkout. Past data, not advice.")
+def signals_tonight(context: dg.AssetExecutionContext) -> dg.MaterializeResult:
+    repo = transform.REPO
+    rc = transform.run_step("signals_tonight", [transform.python_exe(), "-m", "signals.tonight"], repo,
+                            transform._env(repo))
+    if rc:
+        raise dg.Failure(f"signals.tonight failed (rc {rc}), see data/logs/signals_tonight.log")
+    return dg.MaterializeResult(metadata={"warehouse": str(transform.warehouse(repo))})
+
+
+assets.append(signals_tonight)
+ingest_job = dg.define_asset_job("daily_ingest", selection=[raw_daily_prices, foreign_flows])
+# everything the daily task does; a failed asset stops the ones downstream of it
+pipeline_job = dg.define_asset_job("daily_pipeline", selection=dg.AssetSelection.all() - dg.AssetSelection.assets(hose_universe))
+daily_schedule = dg.ScheduleDefinition(job=pipeline_job, cron_schedule="0 16 * * 1-5", execution_timezone="Asia/Ho_Chi_Minh",
+                                       default_status=dg.DefaultScheduleStatus.STOPPED)
+
+defs = dg.Definitions(assets=assets, jobs=[ingest_job, pipeline_job], schedules=[daily_schedule], resources=resources)
