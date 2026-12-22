@@ -35,15 +35,20 @@
   gồm 3 đặc trưng thị trường cùng ngày) → backtest/reports/model_summary.md/.csv. AUC ngoài mẫu 0,50-0,56 (yếu).
   HGB p>=0,55 top3: 2126 lệnh, thắng 51%, +0,27%/lệnh sau phí, DD −40%; p>=0,60: +0,42%, DD −32%; tốt hơn cả 3 luật
   (luật tốt nhất ma5_over_ma20_trend +0,09%). Có ghi chú thiên lệch chọn ngưỡng. 22 test xanh (thêm test walk-forward không rò rỉ).
+- B4: `python -m signals.tonight` (HGB huấn luyện trên mọi nhãn đã biết, chấm 30 mã VN30 ở phiên cuối) → bảng
+  signals.signals_daily (khóa signal_date+symbol, chạy lại thì thay ngày đó) + view signals.signals_tonight (app đọc được, đã thử).
+  Cột ghi ở signals/README.md. Luật giữ/cắt dựa trên `python -m backtest.hold_rule` (reports/hold_rule.md): giữ thêm khi lỗ
+  không tốt hơn → bán ATC D+2 dù lời hay lỗ; chốt lời/cắt lỗ ±ATR chỉ để tham khảo. Lần chạy 22/12 (dữ liệu tới 21/12):
+  không mã nào đạt p >= 0,55. 24 test xanh (backtest + signals).
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
 - (không có)
 
 ## Tiếp theo
-- B4: signals/tonight.py: huấn luyện HGB trên mọi nhãn đã biết, chấm điểm phiên cuối cùng; bảng signals.signals_daily
-  (ghi bằng DuckDB, không xoá ngày cũ) + view signals.signals_tonight cho app; cột: run_date, signal_date, entry_date,
-  symbol, probability, ref_price, take_profit, stop_loss (theo ATR), hold_rule, model, disclaimer. signals/README.md.
+- Gộp mốc B vào main (quy tắc 13).
+- A4: mô tả mọi cột (kiểm tra bằng script so manifest với catalog), exposure `streamlit_app` (phụ thuộc fct_daily_prices,
+  mart_indicators, mart_data_quality, dim_symbol) và `signals_tonight`, `dbt docs generate` chạy xanh.
 
 ## Vướng mắc
 - Cần Phiên 1 (pytest.ini thuộc Phiên 1): thêm `backtest signals` vào `testpaths` để CI chạy test của Phiên 2
