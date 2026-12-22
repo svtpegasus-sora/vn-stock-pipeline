@@ -78,13 +78,13 @@
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- (không có) Xong Đề xuất 3, 2, 4 (Sora duyệt 22/12 15:17). Dừng theo quy tắc 14.
+- Đề xuất 1 (Sora giao 22/12 sau khi Phiên 1 xong giao kèo v4): lọc lệnh backtest theo thành phần rổ VN30 tại ngày tín hiệu.
 
 ## Tiếp theo
-- Đề xuất 1: khi Phiên 1 có data/raw/universe/vn30_history.parquet và giao kèo cập nhật: thêm source + staging trong dbt,
-  lọc lệnh backtest theo thành phần rổ tại ngày tín hiệu, chạy lại các báo cáo.
-- Đề xuất 5 (lịch chạy hằng ngày) để sau, chờ Sora.
-- Chạy hằng ngày (tay): `python -m ingest.daily` → `cd dbt; dbt build` → `python -m signals.tonight` → `python -m backtest.report_html`.
+- dbt: source raw.vn30_history, stg_universe lọc grp not null (glob universe/*.parquet giờ gặp cả file lịch sử),
+  stg_vn30_history, marts.dim_vn30_membership, dim_symbol.ever_in_vn30; test 30 mã mỗi phiên, không chồng khoảng; seed mẫu.
+- backtest: universe "VN30_PIT" (mọi mã từng thuộc rổ + cột in_universe theo ngày); dataset/tín hiệu chỉ dòng thuộc rổ ngày S;
+  chạy lại mọi báo cáo; reports/survivorship.md so rổ hiện tại vs rổ theo thời gian.
 
 ## Đề xuất (2, 3, 4 đã làm; 1 chờ dữ liệu Phiên 1; 5 để sau)
 1. Backtest không thiên lệch sống sót: dùng snapshots.snap_universe (bắt đầu từ 22/12/2026) và thêm lịch sử rổ VN30 từ
