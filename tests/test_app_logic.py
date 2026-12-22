@@ -29,3 +29,16 @@ def test_movers_counts_sessions_per_symbol():
     mv = L.movers(p, ["A", "B"], 1).set_index("symbol")
     assert abs(mv.loc["A", "change"] - (12 / 11 - 1)) < 1e-12 and mv.loc["B", "change"] == 0
     assert abs(L.movers(p, ["A"], 2).iloc[0]["change"] - 0.2) < 1e-12
+
+
+def test_stock_takeaway_and_words():
+    d = pd.bdate_range("2026-01-05", periods=3)
+    p = pd.DataFrame({"trade_date": d, "close": [100.0, 100.0, 110.0], "ma50": [None, None, 100.0]})
+    s = L.stock_takeaway("AAA", p, "1 năm", d[-1])
+    assert "tăng 10,0% so với phiên trước" in s and "cao hơn mức trung bình 50 phiên 10,0%" in s
+    assert L.stock_takeaway("AAA", p, "1 năm", d[-1] + pd.Timedelta(days=60)).startswith("AAA không còn giao dịch")
+    assert L.rsi_words(75).startswith("tăng nóng") and L.rsi_words(50).startswith("bình thường")
+    row = pd.Series({"trade_date": d[0], "foreign_buy_value": 3e9, "foreign_sell_value": 1e9, "listed_share": 100,
+                     "total_room": 49, "current_room": 19})
+    assert L.foreign_words(row).startswith("Phiên 05/01/2026, nhà đầu tư nước ngoài mua ròng 2,0 tỉ đồng")
+    assert "nắm khoảng 30%" in L.foreign_words(row) and "tối đa là 49%" in L.foreign_words(row)

@@ -13,10 +13,11 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.views import overview  # noqa: E402
+from app.views import overview, stock  # noqa: E402
 
 st.set_page_config(page_title="Chứng khoán Việt Nam: dữ liệu và mô hình", page_icon="📈", layout="wide")
 nav = st.navigation([
     st.Page(overview.render, title="Thị trường hôm nay", icon="🏠", default=True),
+    st.Page(stock.render, title="Một mã cổ phiếu", icon="🔎", url_path="ma-co-phieu"),
 ])
 nav.run()

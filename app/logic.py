@@ -68,3 +68,48 @@ def movers(prices: pd.DataFrame, symbols: list[str], sessions: int) -> pd.DataFr
     out = pd.DataFrame({"close": last["close"], "trade_date": last["trade_date"]})
     out["change"] = last["close"] / ref["close"].reindex(last.index) - 1
     return out.dropna(subset=["change"]).sort_values("change").reset_index()
+
+
+def trend_words(close: float, ma50: float) -> str:
+    if ma50 is None or pd.isna(ma50):
+        return ""
+    gap = close / ma50 - 1
+    if abs(gap) < 0.01:
+        return "Giá đang quanh mức trung bình 50 phiên, tức chưa rõ xu hướng."
+    side = "cao hơn" if gap > 0 else "thấp hơn"
+    way = "đi lên" if gap > 0 else "đi xuống"
+    return f"Giá đang {side} mức trung bình 50 phiên {pct(abs(gap), sign=False)}, tức xu hướng mấy tháng gần đây đang {way}."
+
+
+def rsi_words(rsi: float) -> str:
+    if rsi is None or pd.isna(rsi):
+        return "chưa đủ dữ liệu"
+    if rsi >= 70:
+        return "tăng nóng: giá đã lên nhanh trong 2-3 tuần qua"
+    if rsi <= 30:
+        return "giảm mạnh: giá đã xuống nhanh trong 2-3 tuần qua"
+    return "bình thường: không tăng nóng, không giảm quá mạnh"
+
+
+def stock_takeaway(sym: str, p: pd.DataFrame, period_label: str, last_session) -> str:
+    last, prev = p.iloc[-1], (p.iloc[-2] if len(p) > 1 else None)
+    s = f"{sym} đóng cửa {num(last.close)} đồng ngày {day(last.trade_date)}"
+    if prev is not None:
+        s += f", {updown(last.close / prev.close - 1, flat='không đổi')} so với phiên trước"
+    s += f". Trong {period_label} qua giá {updown(last.close / p.iloc[0].close - 1, flat='không đổi')}. "
+    s += trend_words(last.close, last.ma50)
+    if pd.Timestamp(last.trade_date) < pd.Timestamp(last_session) - pd.Timedelta(days=14):
+        s = f"{sym} không còn giao dịch trên HOSE từ sau {day(last.trade_date)}. " + s
+    return s
+
+
+def foreign_words(row) -> str:
+    net = row.foreign_buy_value - row.foreign_sell_value
+    verb = "mua ròng" if net > 0 else "bán ròng"
+    s = (f"Phiên {day(row.trade_date)}, nhà đầu tư nước ngoài {verb} {money(abs(net))} "
+         f"(mua {money(row.foreign_buy_value)}, bán {money(row.foreign_sell_value)}).")
+    if row.listed_share and row.total_room:
+        held = (row.total_room - row.current_room) / row.listed_share
+        limit = row.total_room / row.listed_share
+        s += f" Họ đang nắm khoảng {pct(held, 0, sign=False)} số cổ phiếu, giới hạn tối đa là {pct(limit, 0, sign=False)}."
+    return s
