@@ -86,13 +86,21 @@
   - README viết lại cho nhà tuyển dụng: bảng "đọc trong 2 phút", sơ đồ Mermaid, lý do chọn công nghệ, kết quả backtest
     (có thiên lệch sống sót +1,28% so với +0,29%), bảng chất lượng, cách chạy, giới hạn, thuật ngữ, tóm tắt tiếng Anh.
     Ảnh `docs/img/demo.png` vẫn là ảnh cũ; chụp lại sau khi Phiên 2 làm xong dashboard. 105 test xanh, ruff sạch.
+- 22/12 Hai việc Phiên 2 nhờ (Sora giao qua điều phối, sau khi dashboard 5 trang vào main 4555869):
+  - Lượt chạy hằng ngày thêm `python -m app.export` sau `signals.tonight` (ingest.transform, log `app_export.log`; tín hiệu
+    lỗi thì không xuất). Dòng log đổi thành `dbt+signals+export rc=`. Dagster: asset `dashboard_extract` sau
+    `signals_tonight`. Chạy thử 17:31: rc 0, 11 file ở `warehouse/dashboard/` của main.
+  - Chụp lại 5 trang bằng Edge không giao diện (streamlit của main, cổng 8599, đã tắt): `docs/img/demo.png` (Thị trường hôm
+    nay) và `dashboard-{stock,model,signals,data}.png`; 0 lỗi JS, 0 ô lỗi. README: mục Dashboard, bảng kết quả thêm dòng
+    mô hình đang dùng (HOSE đủ thanh khoản: 220 lệnh, +1,14%/lệnh, −13%) cho khớp trang "Mô hình", và so sánh 128 triệu
+    với 185 triệu nếu giữ cả rổ VN30. 115 test xanh.
+  - Góp ý giao diện cho Phiên 2 (không sửa app/): ô số liệu bị cắt chữ ("93.0…", "16:00 22/12/…"); trục % trang Thị trường
+    lặp nhãn (−5%, −5%); trục năm trang Mô hình lặp năm.
 
 ## Đang làm
 - Không có. Lần chạy tự động kế tiếp (lần đầu có dbt và tín hiệu): 23/12 16:00.
 
 ## Tiếp theo
-- Khi Phiên 2 báo dashboard xong: chụp lại `docs/img/demo.png` bằng trình duyệt không giao diện, cập nhật README nếu
-  tên trang hoặc đường dẫn ứng dụng đổi.
 - 23/12 sau 16:00: kiểm tra `ingest.log` có `run_all done ... dbt+signals rc=0` và bảng `signals.signals_tonight` có phiên 24/12.
 - Nếu ứng dụng Streamlit đang mở trên warehouse của thư mục main lúc 16:00, dbt có thể không ghi được (DuckDB khóa file):
   bước dbt sẽ báo lỗi trong log, chạy lại tay `python -m ingest.transform` sau khi tắt ứng dụng.
