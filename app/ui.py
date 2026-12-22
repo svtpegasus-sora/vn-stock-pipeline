@@ -1,6 +1,7 @@
 """Shared look and data loading for the dashboard pages."""
 from __future__ import annotations
 
+import math
 import os
 from pathlib import Path
 
@@ -31,6 +32,12 @@ CSS = f"""
 .flow .step b {{display: block; color: {TEXT}; margin-bottom: .2rem;}}
 .flow .step span {{color: {TEXT2}; font-size: .85rem;}}
 .flow .arrow {{align-self: center; color: {MUTED}; font-size: 1.2rem;}}
+/* metric boxes: size follows the window (4 boxes share a row down to ~640 px), and labels and values wrap at
+   spaces instead of being cut with an ellipsis */
+[data-testid="stMetricValue"] {{font-size: clamp(1.1rem, 2vw, 1.85rem) !important;}}
+[data-testid="stMetricValue"] div, [data-testid="stMetricValue"] p,
+[data-testid="stMetricLabel"] div, [data-testid="stMetricLabel"] p {{white-space: normal !important;
+  overflow: visible !important; text-overflow: clip !important; line-height: 1.25;}}
 </style>
 """
 
@@ -74,6 +81,25 @@ def glossary(terms: dict[str, str]) -> None:
 
 def chart(c: alt.Chart) -> None:
     st.altair_chart(c, width="stretch", theme=None)
+
+
+def time_axis(dates, max_ticks: int = 8) -> alt.Axis:
+    """Date axis whose tick interval matches its label format (year, month or day), so no label repeats."""
+    d = pd.to_datetime(pd.Series(dates))
+    days = (d.max() - d.min()).days if len(d) else 0
+    if days > 3 * 365:
+        fmt, unit, n = "%Y", "year", days / 365.25
+    elif days > 92:
+        fmt, unit, n = "%m/%Y", "month", days / 30.44
+    else:
+        fmt, unit, n = "%d/%m", "day", days
+    return alt.Axis(format=fmt, labelAngle=0, tickCount={"interval": unit, "step": max(1, math.ceil(n / max_ticks))})
+
+
+def pct_axis(lo: float, hi: float, sign: bool = True, **kw) -> alt.Axis:
+    """Percent axis: no tick finer than the labels show (0,5% steps would print as -5%, -5%, -4%...)."""
+    digits = 0 if hi - lo >= 0.04 else 1
+    return alt.Axis(format=f"{'+' if sign else ''}.{digits}%", tickMinStep=10 ** -(2 + digits), **kw)
 
 
 def disclaimer() -> None:

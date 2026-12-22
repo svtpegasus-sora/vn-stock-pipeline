@@ -33,7 +33,7 @@ def render() -> None:
     v = m if days is None else m[m["trade_date"] >= last.trade_date - pd.Timedelta(days=days)]
     v = v.assign(level=v["vn30_index"] / v["vn30_index"].iloc[0] * 100,
                  label=[f"{L.day(d)}: {L.num(x, 1)}" for d, x in zip(v["trade_date"], v["vn30_index"] / v["vn30_index"].iloc[0] * 100)])
-    base = alt.Chart(v).encode(x=alt.X("trade_date:T", title=None, axis=alt.Axis(format="%m/%Y", labelAngle=0)))
+    base = alt.Chart(v).encode(x=alt.X("trade_date:T", title=None, axis=ui.time_axis(v["trade_date"])))
     area = base.mark_area(color=ui.MAIN, opacity=0.08).encode(
         y=alt.Y("level:Q", title=None, scale=alt.Scale(zero=False), axis=alt.Axis(labelFlush=True)))
     line = base.mark_line(color=ui.MAIN).encode(y="level:Q")
@@ -57,7 +57,7 @@ def render() -> None:
     xs = alt.Scale(domain=[lo - (pad if lo < 0 else 0), hi + (pad if hi > 0 else 0)], nice=False)
     ysort = alt.EncodingSortField("change", order="descending")
     base = alt.Chart(mv).encode(y=alt.Y("symbol:N", sort=ysort, title=None),
-                                x=alt.X("change:Q", title=None, axis=alt.Axis(format="+.0%"), scale=xs))
+                                x=alt.X("change:Q", title=None, axis=ui.pct_axis(*xs.domain), scale=xs))
     bars = base.mark_bar(cornerRadiusEnd=4, height=13).encode(
         color=alt.Color("dir:N", scale=alt.Scale(domain=["Tăng", "Giảm", "Đứng giá"], range=[ui.UP, ui.DOWN, ui.MUTED]),
                         legend=alt.Legend(title=None)),
@@ -80,7 +80,7 @@ def render() -> None:
     long["share"] = long["count"] / long["n"]
     long["day"] = long["trade_date"].map(L.day)
     ui.chart(alt.Chart(long).mark_bar(stroke="white", strokeWidth=1).encode(
-        x=alt.X("trade_date:T", title=None, axis=alt.Axis(format="%d/%m", labelAngle=0)),
+        x=alt.X("trade_date:T", title=None, axis=ui.time_axis(b["trade_date"])),
         y=alt.Y("share:Q", title=None, stack="normalize", axis=alt.Axis(format=".0%")),
         color=alt.Color("kind:N", scale=alt.Scale(domain=["Tăng", "Đứng giá", "Giảm"], range=[ui.UP, "#d9d9d9", ui.DOWN]),
                         legend=alt.Legend(title=None), sort=["Tăng", "Đứng giá", "Giảm"]),

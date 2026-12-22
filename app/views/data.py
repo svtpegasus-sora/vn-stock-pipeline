@@ -64,7 +64,7 @@ def render() -> None:
     cal["trade_date"] = pd.to_datetime(cal["trade_date"])
     cal["text"] = [f"{L.day(d)}: {n} mã" for d, n in zip(cal["trade_date"], cal["n_symbols_traded"])]
     hover = alt.selection_point(fields=["trade_date"], nearest=True, on="pointerover", empty=False)
-    base = alt.Chart(cal).encode(x=alt.X("trade_date:T", title=None, axis=alt.Axis(format="%Y", labelAngle=0)))
+    base = alt.Chart(cal).encode(x=alt.X("trade_date:T", title=None, axis=ui.time_axis(cal["trade_date"])))
     ui.chart((base.mark_area(color=ui.MAIN, opacity=0.15) + base.mark_line(color=ui.MAIN, strokeWidth=1.5).encode(
         y=alt.Y("n_symbols_traded:Q", title="số mã")) + base.mark_point(size=50, filled=True, color=ui.MAIN).encode(
         y="n_symbols_traded:Q", opacity=alt.condition(hover, alt.value(1), alt.value(0)),
@@ -77,7 +77,8 @@ def render() -> None:
     s["text"] = s["n_rows"].map(L.num)
     s["tip"] = [f"{L.num(n)} dòng ({L.pct(x, 2, sign=False)} tổng số dòng)" for n, x in zip(s["n_rows"], s["share"])]
     xs = alt.Scale(domain=[0, float(s["n_rows"].max()) * 1.6 or 1])
-    base = alt.Chart(s).encode(y=alt.Y("label:N", sort=alt.EncodingSortField("n_rows", order="descending"), title=None),
+    base = alt.Chart(s).encode(y=alt.Y("label:N", sort=alt.EncodingSortField("n_rows", order="descending"), title=None,
+                                             axis=alt.Axis(labelLimit=300)),
                                x=alt.X("n_rows:Q", title="số dòng", scale=xs, axis=alt.Axis(tickCount=4)))
     ui.chart((base.mark_bar(color=ui.MUTED, cornerRadiusEnd=4, height=14).encode(
         tooltip=[alt.Tooltip("label:N", title=""), alt.Tooltip("tip:N", title="")])

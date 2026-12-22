@@ -114,6 +114,16 @@
   rổ VN30 → 185 triệu; mô hình ít sụt giảm hơn (−13%) nhưng lãi ít hơn.
   Mới: backtest/reports/tonight_config_equity.csv, _yearly.csv; tests/test_app_export.py, tests/test_app_logic.py
   (trong tests/ cạnh test app cũ của Phiên 1); .streamlit/config.toml (theme). 106 test xanh.
+- Sửa lỗi nhỏ giao diện (Sora xem dashboard, 22/12): (1) trục % biểu đồ "Mã nào tăng, mã nào giảm" lặp nhãn
+  (−5%, −5%, −4%...) vì vạch 0,5% mà nhãn làm tròn: `ui.pct_axis` đặt tickMinStep theo số chữ số của nhãn. (2) trục năm
+  biểu đồ "100 triệu đồng thay đổi thế nào?" lặp (2019 ba lần): `ui.time_axis` chọn khoảng vạch đúng đơn vị của nhãn
+  (năm/tháng/ngày); cùng lỗi có ở trục tháng trang Thị trường và Một mã khi chọn "1 tháng" (11/2026 lặp), đã sửa luôn.
+  (3) ô số bị cắt chữ (dấu …), đo bằng DOM ở 1280/1000/800/700/420 px: máy tính 1280 px: "Thấp nhất / cao nhất" (trang
+  Một mã), "Tải giá lần cuối" và "Trang cập nhật lúc" (trang Dữ liệu); cửa sổ hẹp 700-1000 px thêm "Giá đóng cửa",
+  "Thay đổi · Tất cả", "Giao dịch mỗi ngày", "Phiên mới nhất", nhãn "VN30 · Hôm nay / Từ đầu năm", "Số lần mua bán",
+  "Lãi trung bình mỗi lần", "Lần sụt giảm sâu nhất", "Bài kiểm tra đạt"; điện thoại 420 px: không ô nào. Sửa bằng CSS:
+  cỡ chữ ô số theo bề rộng cửa sổ và cho xuống dòng thay vì cắt. Thêm: nhãn trục "Biến động bất thường (nghi lỗi dữ…)"
+  trang Dữ liệu bị cắt, đã nới labelLimit. Sau sửa: 0 nhãn lặp, 0 ô cắt ở cả 5 khổ. tests/test_app_ui.py mới; 113 test xanh.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm

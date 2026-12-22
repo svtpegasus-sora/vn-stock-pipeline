@@ -47,7 +47,7 @@ def render() -> None:
     long["text"] = [f"{L.day(d)}: {L.num(v, 1)} triệu" for d, v in zip(long["trade_date"], long["value"])]
     color = alt.Color("series:N", title=None, scale=alt.Scale(domain=["Theo mô hình", "Mua và giữ cả rổ VN30"],
                                                               range=[ui.MAIN, ui.COMPARE]))
-    base = alt.Chart(long).encode(x=alt.X("trade_date:T", title=None, axis=alt.Axis(format="%Y", labelAngle=0)))
+    base = alt.Chart(long).encode(x=alt.X("trade_date:T", title=None, axis=ui.time_axis(long["trade_date"])))
     hover = alt.selection_point(fields=["trade_date"], nearest=True, on="pointerover", empty=False)
     lines = base.mark_line().encode(y=alt.Y("value:Q", title="triệu đồng", scale=alt.Scale(zero=False)), color=color)
     pts = base.mark_point(size=60, filled=True).encode(
@@ -71,7 +71,8 @@ def render() -> None:
         x=alt.X("year_label:N", title=None, axis=alt.Axis(labelAngle=0, labelExpr="split(datum.label, ' · ')",
                                                            labelFontSize=11, labelPadding=6)),
         xOffset=alt.XOffset("series:N", sort=["Theo mô hình", "Mua và giữ cả rổ VN30"]),
-        y=alt.Y("change:Q", title=None, axis=alt.Axis(format="+.0%")), color=color,
+        y=alt.Y("change:Q", title=None, axis=ui.pct_axis(min(yl["change"].min(), 0), max(yl["change"].max(), 0))),
+        color=color,
         tooltip=[alt.Tooltip("year_label:N", title="Năm"), alt.Tooltip("series:N", title=""),
                  alt.Tooltip("text:N", title="Thay đổi")])
     ui.chart(bars.properties(height=260))
@@ -90,7 +91,7 @@ def render() -> None:
             y=alt.Y("name:N", title=None, sort=list(keep.values())),
             yOffset=alt.YOffset("how:N", sort=["Danh sách hôm nay (sai)", "Danh sách đúng từng thời điểm"]),
             x=alt.X("avg_net_return:Q", title="lãi trung bình mỗi lần sau phí",
-                    axis=alt.Axis(format="+.1%", tickCount=5)),
+                    axis=alt.Axis(format="+.1%", tickCount=5, tickMinStep=0.001)),
             color=alt.Color("how:N", title=None, legend=alt.Legend(orient="bottom", direction="vertical", rowPadding=6), scale=alt.Scale(
                 domain=["Danh sách hôm nay (sai)", "Danh sách đúng từng thời điểm"], range=[ui.MUTED, ui.MAIN])),
             tooltip=[alt.Tooltip("name:N", title=""), alt.Tooltip("how:N", title=""), alt.Tooltip("text:N", title="Lãi TB/lần")],

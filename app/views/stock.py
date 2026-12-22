@@ -51,7 +51,7 @@ def render() -> None:
                       p.assign(series="Trung bình 50 phiên", value=p["ma50"])]).dropna(subset=["value"])
     long["text"] = [f"{L.day(d)}: {L.num(v)} đ" for d, v in zip(long["trade_date"], long["value"])]
     hover = alt.selection_point(fields=["trade_date"], nearest=True, on="pointerover", empty=False)
-    base = alt.Chart(long).encode(x=alt.X("trade_date:T", title=None, axis=alt.Axis(format="%m/%Y", labelAngle=0)))
+    base = alt.Chart(long).encode(x=alt.X("trade_date:T", title=None, axis=ui.time_axis(p["trade_date"])))
     color = alt.Color("series:N", title=None, scale=alt.Scale(domain=["Giá đóng cửa", "Trung bình 50 phiên"],
                                                               range=[ui.MAIN, ui.COMPARE]))
     lines = base.mark_line().encode(y=alt.Y("value:Q", title="đồng", scale=alt.Scale(zero=False),
@@ -65,7 +65,7 @@ def render() -> None:
     vol = p.assign(value_traded=p["close"] * p["volume"])
     vol["text"] = [f"{L.day(d)}: {L.money(v)}" for d, v in zip(vol["trade_date"], vol["value_traded"])]
     ui.chart(alt.Chart(vol).mark_bar(color=ui.MUTED).encode(
-        x=alt.X("trade_date:T", title=None, axis=alt.Axis(format="%m/%Y", labelAngle=0)),
+        x=alt.X("trade_date:T", title=None, axis=ui.time_axis(p["trade_date"])),
         y=alt.Y("value_traded:Q", title="tỉ đồng/ngày", axis=alt.Axis(labelExpr="replace(format(datum.value / 1e9, ',.0f'), /,/g, '.')")),
         tooltip=[alt.Tooltip("text:N", title="Giá trị giao dịch")]).properties(height=120))
     ui.note("Cột xám: giá trị cổ phiếu được mua bán mỗi ngày. Cột cao là ngày nhiều người quan tâm.")
