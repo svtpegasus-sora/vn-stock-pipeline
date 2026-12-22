@@ -124,20 +124,29 @@
   "Lãi trung bình mỗi lần", "Lần sụt giảm sâu nhất", "Bài kiểm tra đạt"; điện thoại 420 px: không ô nào. Sửa bằng CSS:
   cỡ chữ ô số theo bề rộng cửa sổ và cho xuống dòng thay vì cắt. Thêm: nhãn trục "Biến động bất thường (nghi lỗi dữ…)"
   trang Dữ liệu bị cắt, đã nới labelLimit. Sau sửa: 0 nhãn lặp, 0 ô cắt ở cả 5 khổ. tests/test_app_ui.py mới; 113 test xanh.
+- API chỉ đọc (Sora chọn "Làm API chứng khoán", 23/12): api/ FastAPI, 14 endpoint GET (health, freshness, symbols,
+  prices theo mã, VN30 theo ngày, market, signals latest/theo ngày, backtest, equity, yearly, quality tổng và theo mã).
+  Đọc bản trích Parquet của dashboard và backtest/reports/*.csv, không mở DuckDB; tự đọc lại khi file đổi. Schema Pydantic
+  mô tả tiếng Việt (Swagger /docs), phân trang, lỗi một dạng {error: {code, message, details}} (404/405/422/429/503), giới
+  hạn 60 lượt/phút/máy (VN_STOCK_API_RATE_LIMIT). `decide` chuyển sang backtest/decision.py (chỉ pandas) để API không nạp
+  sklearn. api/tests/test_api.py 16 test (bản trích tự dựng + 1 test trên dữ liệu thật). Đo trên uvicorn thật: giá một mã
+  ~5 ms/lượt sau lần đọc đầu; lượt 61 trong phút trả 429. Thêm gói: fastapi 0.168.4, uvicorn 0.58.0 (đã có sẵn), httpx 0.29.0
+  (dev, cho TestClient). 130 test xanh.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- (không có) Xong dashboard portfolio. Dừng ở mốc tự nhiên, chờ Sora xem.
+- (không có) Xong API chỉ đọc (api/). Dừng ở mốc tự nhiên, chờ Sora.
 
 ## Tiếp theo
-- Chờ Sora góp ý giao diện. Ý tưởng nếu Sora muốn thêm: tên công ty bên cạnh mã (cần nguồn tên), theo dõi kết quả thực
-  tế của tín hiệu cũ, biểu đồ khối ngoại khi đủ vài tuần dữ liệu.
+- Chờ Sora. Ý tưởng nếu muốn mở rộng API: endpoint khối ngoại (foreign_flows đã có trong bản trích), ETag/Cache-Control
+  theo exported_at, kết quả thực tế của tín hiệu cũ.
 
 ## Vướng mắc / nhờ Phiên 1
-- Lượt chạy hằng ngày: thêm `python -m app.export` sau `python -m signals.tonight` (signals/README.md, mục Daily run).
-- app/ giờ do Phiên 2 sửa (điều phối giao). app/queries.py, dev_warehouse.py, screenshot.py của Phiên 1 giữ nguyên, app mới
-  không dùng queries.py nữa. docs/img/demo.png và app/screenshot.py chụp giao diện cũ: nếu README cần ảnh mới thì chụp
-  lại các trang mới (Phiên 1 làm README).
+- API (api/README.md): nhờ Phiên 1 thêm vào CI (`pytest` đã gồm `api` vì pytest.ini testpaths có thêm `api`; cần cài
+  `requirements.txt` có fastapi, uvicorn và `requirements-dev.txt` có httpx), mục API trong README gốc và lệnh chạy
+  `uvicorn api.main:app --port 8000` (Swagger ở /docs). API đọc bản trích của dashboard nên chỉ cần `python -m app.export`
+  đã có trong lượt chạy hằng ngày.
+- docs/img/dashboard-*.png chụp trước bản sửa trục và ô số (23/12): nên chụp lại.
 
 ## Đề xuất (1, 2, 3, 4, 6, 7 đã làm; 5 giao Phiên 1)
 1. Backtest không thiên lệch sống sót: dùng snapshots.snap_universe (bắt đầu từ 22/12/2026) và thêm lịch sử rổ VN30 từ
