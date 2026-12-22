@@ -14,14 +14,20 @@
 - M2: `python -m ingest.daily` (tải gia tăng, cửa sổ chồng 10 ngày; lệch > 0,1% thì tải lại toàn bộ mã; đổi nguồn thì tải lại toàn bộ),
   8 test không gọi mạng (26 test xanh). Chạy thật 22/12 13:40: 30/30 mã đã cập nhật, không báo điều chỉnh sai.
 
+- M3: `app/streamlit_app.py` (giá + SMA20/50 + RSI14 + khối lượng; trang Tín hiệu tối nay), `app/queries.py` (DuckDB read_only,
+  tự tìm bảng giá: ưu tiên mart của Phiên 2, rồi `dev_raw.daily_prices`), `app/dev_warehouse.py` (view tạm trên Parquet khi dbt chưa chạy).
+  31 test xanh; chạy thử bằng Streamlit AppTest: không lỗi, FPT và TCX hiện đúng, trang tín hiệu báo chưa có bảng.
+  Chạy: `streamlit run app/streamlit_app.py`.
+
 ## Đang làm
-- M3: ứng dụng Streamlit.
+- M4: CI.
 
 ## Tiếp theo
-- M3: `app/streamlit_app.py` đọc `warehouse/dev.duckdb` (read_only): chọn mã, biểu đồ giá và chỉ báo từ bảng mart của Phiên 2
-  (xem progress/phien-2.md và dbt/ ở nhánh p2-dbt để biết tên bảng); trang Tín hiệu tối nay đọc bảng theo `signals/README.md`,
-  chưa có thì hiện thông báo. Logic truy vấn để trong `app/queries.py`, test bằng DuckDB tạm, không cần Streamlit.
+- M4: `.github/workflows/ci.yml`: Python 3.12, cài requirements + requirements-dev, `ruff check .`, `pytest`; bước dbt build
+  trên DuckDB với seed chỉ chạy khi thư mục `dbt/` có (Phiên 2 sở hữu dbt/); không gọi mạng. Kiểm tra cú pháp YAML bằng Python.
 
 ## Vướng mắc
+- Cần Phiên 2: tên bảng giá ở mart (app ưu tiên `fct_daily_price`) và tên bảng tín hiệu trong `signals/README.md`
+  (app đang chờ `signals_tonight`, đổi được bằng biến môi trường `VN_STOCK_SIGNALS_TABLE`). Bảng tín hiệu nên có ít nhất `symbol`.
 - `python` mặc định trên máy là 3.14 (ngoài khoảng 3.10 đến 3.12). Đã có sẵn 3.12.10 qua `py -3.12`; dùng bản này cho `.venv`, không cài gì thêm. Sora muốn dùng bản khác thì báo.
 - Chưa đọc được điều khoản của VNDirect (trang trả 403 với công cụ tự động) và trang chi tiết của DNSE. Sora nên mở bằng trình duyệt để kiểm tra.
