@@ -8,7 +8,7 @@ def test_definitions_load_and_graph():
 
     repo = defs.get_repository_def()
     keys = {k.to_user_string() for k in repo.asset_graph.get_all_asset_keys()}
-    assert {"hose_universe", "raw_daily_prices", "foreign_flows", "signals_tonight", "raw_quality_checks"} <= keys
+    assert {"hose_universe", "raw_daily_prices", "foreign_flows", "signals_tonight", "dashboard_extract", "raw_quality_checks"} <= keys
     assert defs.resolve_job_def("daily_ingest") is not None and defs.resolve_job_def("daily_pipeline") is not None
     sched = defs.get_schedule_def("daily_pipeline_schedule")
     assert sched.cron_schedule == "0 16 * * 1-5" and sched.default_status == dg.DefaultScheduleStatus.STOPPED

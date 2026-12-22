@@ -84,7 +84,10 @@ def run(repo: Path = REPO, signals: bool = True, run_cmd=run_step) -> int:
         return rc
     if signals:
         rc = run_cmd("signals_tonight", [python_exe(), "-m", "signals.tonight"], repo, env)
-    return rc
+        if rc:
+            log.error("transform: signals.tonight failed, dashboard extract not refreshed")
+            return rc
+    return run_cmd("app_export", [python_exe(), "-m", "app.export"], repo, env)
 
 
 def main(argv) -> int:

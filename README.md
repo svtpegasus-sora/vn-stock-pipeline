@@ -8,7 +8,7 @@ chất lượng, biến đổi bằng dbt trên DuckDB, chạy backtest và đư
 
 *English summary at the [end of this page](#in-english).*
 
-![Dashboard: giá FPT đã điều chỉnh với SMA20/SMA50, khối lượng và RSI14](docs/img/demo.png)
+![Dashboard, trang "Thị trường hôm nay": VN30 qua thời gian, mã tăng/giảm nhiều nhất, số mã tăng mỗi ngày](docs/img/demo.png)
 
 ## Đọc trong 2 phút
 
@@ -17,7 +17,8 @@ chất lượng, biến đổi bằng dbt trên DuckDB, chạy backtest và đư
 | **Làm gì** | Mỗi ngày giao dịch, lúc 16:00: tải giá của 417 mã và số liệu mua/bán của nhà đầu tư nước ngoài, dựng lại kho dữ liệu, chấm điểm các mã VN30 cho phiên mai, rồi tự kiểm tra chất lượng dữ liệu. Không cần ai bấm nút. |
 | **Dữ liệu** | 1,07 triệu dòng giá ngày (2015 → nay): 412 mã HOSE + 5 mã từng thuộc VN30 đã rời sàn; lịch sử thành phần rổ VN30 từ 2014, dựng lại từ thông báo công khai của HOSE. |
 | **Công nghệ** | Python, Parquet, DuckDB, dbt, Dagster, Windows Task Scheduler, scikit-learn, Streamlit, pytest, GitHub Actions. |
-| **Kiểm soát chất lượng** | 105 test tự động (không cần mạng), 51 dbt tests, 9 kiểm tra chất lượng dữ liệu sau mỗi lần nạp, giao kèo dữ liệu (data contract) có số phiên bản. |
+| **Kiểm soát chất lượng** | 115 test tự động (không cần mạng), 51 dbt tests, 9 kiểm tra chất lượng dữ liệu sau mỗi lần nạp, giao kèo dữ liệu (data contract) có số phiên bản. |
+| **Dashboard** | 5 trang cho người không rành chứng khoán: mỗi trang một câu kết luận, một biểu đồ, giải thích thuật ngữ ngay tại chỗ ([xem](#dashboard)). |
 | **Bài học đáng giá nhất** | Dùng rổ VN30 *hôm nay* để backtest cho *quá khứ* làm kết quả đẹp hơn thực tế hơn 4 lần (+1,28% so với +0,29% mỗi lệnh). Phải dựng lại rổ theo từng thời điểm mới đo đúng ([chi tiết](#kết-quả)). |
 
 ## Bài toán
@@ -100,15 +101,20 @@ Quy ước: mua giá mở cửa phiên sau ngày tín hiệu, bán ở phiên AT
 
 | Chiến lược (rổ VN30 đúng theo từng thời điểm) | Số lệnh | Tỉ lệ thắng | Lãi TB mỗi lệnh sau phí | Sụt giảm lớn nhất |
 |---|---:|---:|---:|---:|
-| Mô hình, ngưỡng chọn từ các năm trước | 206 | 54,9% | **+0,29%** | −18% |
+| Mô hình đang dùng: học trên HOSE đủ thanh khoản, ngưỡng chọn từ các năm trước | 220 | 57,3% | **+1,14%** | −13% |
+| Cùng mô hình nhưng chỉ học trên VN30 | 206 | 54,9% | +0,29% | −18% |
 | Mô hình, ngưỡng cố định 0,55 | 1 197 | 50,0% | −0,09% | −48% |
 | Luật đơn giản tốt nhất (MA5 trên MA20) | 628 | 47,1% | −0,06% | −25% |
 | Mua mọi mã mọi phiên (mốc so sánh) | 59 460 | 42,9% | −0,34% | −90% |
 
-**Thiên lệch sống sót, đo được:** cùng mô hình đó, nếu dùng rổ VN30 *hôm nay* cho cả quá khứ thì lãi trung bình là
+Dù vậy, 100 triệu theo mô hình thành 128 triệu (2019 → 22/12/2026), còn mua và giữ cả rổ VN30 thành 185 triệu: mô hình
+ít rủi ro hơn (sụt giảm −13% so với −41%) nhưng phần lớn thời gian không có lệnh, và từ 2023 gần như không có tín hiệu
+([backtest/reports/tonight_config.md](backtest/reports/tonight_config.md)).
+
+**Thiên lệch sống sót, đo được:** với mô hình chỉ học trên VN30, nếu dùng rổ VN30 *hôm nay* cho cả quá khứ thì lãi trung bình là
 +1,28% mỗi lệnh, hơn 4 lần con số đúng (+0,29%), vì tập dữ liệu chỉ còn các mã "sống sót"
-([backtest/reports/survivorship.md](backtest/reports/survivorship.md)). Kết luận thẳng thắn: lợi thế sau phí rất mỏng và
-không đều giữa các năm (AUC khoảng 0,50–0,56). Đây là bài tập kỹ thuật dữ liệu, không phải chiến lược để giao dịch.
+([backtest/reports/survivorship.md](backtest/reports/survivorship.md)). Kết luận thẳng thắn: lợi thế sau phí mỏng, dựa trên
+ít lệnh và không đều giữa các năm (AUC khoảng 0,50–0,56). Đây là bài tập kỹ thuật dữ liệu, không phải chiến lược để giao dịch.
 
 > Kết quả từ dữ liệu quá khứ, không phải lời khuyên đầu tư.
 
@@ -129,6 +135,20 @@ Mỗi kiểm tra là một câu hỏi bằng lời thường; kết quả ghi ra
 | Rổ VN30 lịch sử có đủ 30 mã và khớp hôm nay không? | Đạt |
 | Lần chạy tự động gần nhất có thành công không? | Đạt |
 
+### Dashboard
+
+Năm trang, mỗi trang mở đầu bằng một câu kết luận bằng lời thường rồi mới đến biểu đồ; thuật ngữ được giải thích ngay
+dưới trang ("Nghĩa là gì?"). Dashboard chỉ đọc bản trích nhỏ do `python -m app.export` ghi sau mỗi lượt chạy, không bao
+giờ mở kho DuckDB ([app/README.md](app/README.md)).
+
+| Trang | Trả lời câu hỏi | Ảnh |
+|---|---|---|
+| Thị trường hôm nay | Hôm nay và từ đầu năm VN30 thế nào? Mã nào tăng/giảm nhiều nhất? | [ảnh](docs/img/demo.png) |
+| Một mã cổ phiếu | Giá mã này đang đi đâu, giao dịch bao nhiêu, khối ngoại mua hay bán? | [ảnh](docs/img/dashboard-stock.png) |
+| Mô hình có kiếm được tiền không? | 100 triệu theo mô hình so với giữ cả rổ VN30; bài học thiên lệch sống sót | [ảnh](docs/img/dashboard-model.png) |
+| Tín hiệu hôm nay | Tối nay mô hình chọn mã nào; nếu không chọn thì vì sao | [ảnh](docs/img/dashboard-signals.png) |
+| Dữ liệu đến từ đâu? | Dữ liệu đi qua những bước nào, mới tới đâu, đã phát hiện và xử lý gì | [ảnh](docs/img/dashboard-data.png) |
+
 ## Chạy thử (Windows, Python 3.12)
 
 ```powershell
@@ -140,11 +160,11 @@ pip install -r dbt/requirements-dbt.txt -r backtest/requirements-backtest.txt
 $env:VN_STOCK_DATA = "D:\Projects\Stock\data"   # nơi chứa Parquet và phản hồi gốc (mặc định)
 
 python -m ingest.backfill @HOSE      # lịch sử toàn sàn từ 2015 (khoảng 20 phút, 3 giây/lần gọi)
-python -m ingest.run_all             # việc hằng ngày: giá → khối ngoại → dbt build → tín hiệu → kiểm tra chất lượng
+python -m ingest.run_all             # việc hằng ngày: giá → khối ngoại → dbt build → tín hiệu → dữ liệu dashboard → kiểm tra chất lượng
 python -m ingest.quality             # chỉ kiểm tra chất lượng
 streamlit run app/streamlit_app.py   # dashboard
 
-pytest                               # 105 test, không cần mạng
+pytest                               # 115 test, không cần mạng
 ruff check .
 ```
 
@@ -154,7 +174,7 @@ ruff check .
   các ngày trong tuần. Bước nào lỗi thì dừng các bước phụ thuộc vào nó (giá lỗi thì không build; build lỗi thì không ra
   tín hiệu); log từng bước ở `<VN_STOCK_DATA>\logs\`. Tắt: `schtasks /Change /TN VnStock_DailyIngest /DISABLE`.
 - **Dagster** (tùy chọn, `pip install -r requirements-orchestration.txt`): `dagster dev -m orchestration.definitions`
-  hiện đồ thị asset (danh sách mã → giá → khối ngoại → kiểm tra chất lượng; giá → các model dbt → tín hiệu) và lịch sử
+  hiện đồ thị asset (danh sách mã → giá → khối ngoại → kiểm tra chất lượng; giá → các model dbt → tín hiệu → dữ liệu dashboard) và lịch sử
   chạy. Job `daily_pipeline` làm đúng việc của tác vụ hằng ngày; lịch của Dagster tắt sẵn để không chạy trùng.
 - Đừng mở dashboard lúc 16:00: DuckDB khóa file khi đang đọc, làm `dbt build` không ghi được.
 
@@ -202,9 +222,12 @@ data contract và gộp vào `main` bằng fast-forward sau khi test xanh.
 Every trading day at 16:00 it ingests daily prices for 417 HOSE stocks and foreign-investor flows from public APIs (polite
 rate limits, every raw response stored for replay), lands them as Parquet under a versioned data contract, rebuilds a
 DuckDB warehouse with dbt (51 tests), scores tomorrow's VN30 candidates with a walk-forward HistGradientBoosting model,
-and runs nine plain-language data-quality checks whose results feed the Streamlit dashboard. Windows Task Scheduler runs
-it in production, with a Dagster asset graph alongside; 105 pytest tests run offline in GitHub Actions.
+runs nine plain-language data-quality checks, and refreshes a five-page Streamlit dashboard written for readers who do
+not follow stocks. Windows Task Scheduler runs
+it in production, with a Dagster asset graph alongside; 115 pytest tests run offline in GitHub Actions.
 
 A point-in-time VN30 membership history, rebuilt from public HOSE notices back to 2014, shows how much survivorship bias
-flatters a backtest: the same model earns +1.28% per trade on today's index members but only +0.29% on the members of
-each day. The edge after costs is thin; results come from historical data and are not investment advice.
+flatters a backtest: a model trained on VN30 only earns +1.28% per trade on today's index members but only +0.29% on
+the members of each day. The model now in use (trained on liquid HOSE stocks) earns +1.14% per trade, yet 100 million VND
+would have grown to 128 million against 185 million for simply holding VN30. The edge after costs is thin; results come
+from historical data and are not investment advice.

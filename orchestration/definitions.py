@@ -2,7 +2,7 @@
 
     dagster dev -m orchestration.definitions          # web UI on http://127.0.0.1:3000 (only while it runs)
 
-Assets: hose_universe -> raw_daily_prices -> foreign_flows; raw_daily_prices -> dbt models -> signals_tonight.
+Assets: hose_universe -> raw_daily_prices -> foreign_flows; raw_daily_prices -> dbt models -> signals_tonight -> dashboard_extract.
 The dbt models and signals use the main checkout (ingest.transform.REPO, the same code and warehouse as the daily
 task); the dbt models appear once that project has been parsed (`dbt parse` or `dbt build` writes
 dbt/target/manifest.json). The Windows task VnStock_DailyIngest stays the production scheduler; the schedule below is
@@ -90,7 +90,17 @@ def raw_quality_checks(context: dg.AssetExecutionContext) -> dg.MaterializeResul
     return dg.MaterializeResult(metadata={c.check_id: f"{c.status}: {c.detail}" for c in checks})
 
 
-assets += [signals_tonight, raw_quality_checks]
+@dg.asset(group_name="signals", deps=[signals_tonight],
+          description="Dashboard extract (warehouse/dashboard/*.parquet) written by app.export in the main checkout.")
+def dashboard_extract(context: dg.AssetExecutionContext) -> dg.MaterializeResult:
+    repo = transform.REPO
+    rc = transform.run_step("app_export", [transform.python_exe(), "-m", "app.export"], repo, transform._env(repo))
+    if rc:
+        raise dg.Failure(f"app.export failed (rc {rc}), see data/logs/app_export.log")
+    return dg.MaterializeResult(metadata={"out": str(repo / "warehouse" / "dashboard")})
+
+
+assets += [signals_tonight, dashboard_extract, raw_quality_checks]
 ingest_job = dg.define_asset_job("daily_ingest", selection=[raw_daily_prices, foreign_flows])
 # everything the daily task does; a failed asset stops the ones downstream of it
 pipeline_job = dg.define_asset_job("daily_pipeline", selection=dg.AssetSelection.all() - dg.AssetSelection.assets(hose_universe))
