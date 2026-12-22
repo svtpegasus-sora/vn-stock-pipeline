@@ -30,13 +30,16 @@
   `@GROUP` trong backfill/daily, `--missing` để chạy tiếp khi bị ngắt. Giao kèo lên v2 (thư mục `daily_prices` có thể có mã ngoài VN30,
   thêm `data/raw/universe/<GROUP>.parquet`). 33 test xanh.
 
+- Việc thêm 2: đã tải toàn HOSE: 412 mã, 1 061 856 dòng, 0 lỗi (tóm tắt và điểm lạ ở docs/data-sources.md, mục Toàn HOSE).
+  `python -m ingest.daily` không tham số giờ cập nhật mọi mã đã có file (412 mã, khoảng 21 phút mỗi lần vì 3 giây/lần gọi).
+
 ## Đang làm
-- Việc thêm 2: đang tải toàn HOSE (`python -m ingest.backfill @HOSE --missing`, chạy nền, log ở `data/logs/backfill_hose.txt`).
+- Việc thêm 3: thăm dò dữ liệu khối ngoại.
 
 ## Tiếp theo
-- Nếu bị ngắt: chạy lại đúng lệnh `python -m ingest.backfill @HOSE --missing` trong wt-p1 (chỉ tải mã chưa có file).
-- Xong thì kiểm tra số dòng mỗi mã bằng DuckDB, ghi tóm tắt vào docs/data-sources.md (mục HOSE), commit, gộp vào main.
-- Sau đó: Việc thêm 3 (thăm dò dữ liệu khối ngoại, chỉ ghi docs), Việc thêm 4 (Dagster) cần Sora đồng ý thêm phụ thuộc lớn.
+- Việc thêm 3: thử 1 đến 2 endpoint công khai có số liệu mua bán của nhà đầu tư nước ngoài (bảng giá Vietcap), ghi kết quả vào
+  docs/data-sources.md; nếu chỉ có số liệu trong ngày thì đề xuất lưu ảnh chụp hằng ngày, chưa đổi giao kèo khi Sora chưa duyệt.
+- Việc thêm 4 (Dagster) cần Sora đồng ý thêm phụ thuộc lớn; chưa làm.
 
 ## Vướng mắc
 - Báo Phiên 2: giao kèo lên v2. `daily_prices/` sẽ có ~412 mã HOSE, cần lọc theo `data/raw/universe/VN30.parquet` nếu chỉ muốn VN30.

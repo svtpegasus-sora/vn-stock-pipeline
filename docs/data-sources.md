@@ -72,3 +72,21 @@ Hệ quả cho dự án: chỉ dùng cho nghiên cứu cá nhân, không phân p
 Danh sách là rổ VN30 tại 22/12/2026, áp cho toàn bộ quá khứ. Các mã từng trong rổ nhưng đã rời rổ hoặc hủy niêm yết
 không có trong dữ liệu, và các mã mới niêm yết chỉ có lịch sử ngắn. Mọi kết quả backtest trên tập này vì thế có xu hướng
 đẹp hơn thực tế. Muốn khắc phục cần lịch sử thành phần rổ (HOSE công bố mỗi kỳ rà soát tháng 1 và tháng 7), chưa có.
+
+## Toàn HOSE (Việc thêm, 22/12/2026 13:45 → 14:05)
+`python -m ingest.universe VN30 HOSE` rồi `python -m ingest.backfill @HOSE --missing`: 412 mã cổ phiếu HOSE
+(bỏ 25 ETF và chứng chỉ quỹ), 382 mã mới, 0 lỗi, tất cả từ VNDirect dchart. Tổng cộng 1 061 856 dòng,
+Parquet 19 MB, phản hồi gốc 50 MB.
+
+| Số phiên mỗi mã | Số mã |
+|---|---|
+| ≥ 2900 (đủ từ 2015) | 259 |
+| 2000 đến 2899 | 95 |
+| 1000 đến 1999 | 34 |
+| 250 đến 999 | 17 |
+| < 250 (mới niêm yết 2026: AMY, DVV, LPS, DMX, AAN, HPA, GEL) | 7 |
+
+Kiểm tra: không trùng khóa, không giá đóng cửa ≤ 0, mã nào cũng có dữ liệu tới 21/12/2026.
+Để Phiên 2 xử lý ở staging: 356 dòng high/low không bao open/close, 68 163 dòng khối lượng 0 (mã ít thanh khoản),
+4 phiên giá đổi hơn 40% trong một ngày (biên độ HOSE là 7%, nên đây có thể là phiên chào sàn hoặc điều chỉnh lệch).
+Thiên lệch sống sót nặng hơn VN30: chỉ có các mã còn niêm yết hôm nay.
