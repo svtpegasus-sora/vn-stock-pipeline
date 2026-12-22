@@ -4,7 +4,8 @@
 
 Deterministic (fixed random seed). 4 symbols x ~300 sessions. Includes the quirks staging must handle:
 one duplicate key (older ingested_at), one row whose high/low do not bracket open/close, one zero-volume
-session, and a 2-session suspension for one symbol. Also a VN30 membership history (3 members, one change). Moves stay inside the 7% HOSE limit.
+session, and a 2-session suspension for one symbol. Also a VN30 membership history (3 members, one change).
+Moves stay inside the 7% HOSE limit.
 """
 from __future__ import annotations
 
