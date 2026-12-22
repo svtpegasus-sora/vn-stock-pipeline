@@ -5,8 +5,8 @@ from ingest.symbols import VN30
 
 
 def test_parse_keeps_only_stock_codes():
-    payload = [{"symbol": "fpt"}, {"symbol": "E1VFVN30"}, {"symbol": "FUEVFVND"}, {"symbol": "AAA"}, {"x": 1}]
-    assert universe.parse(payload, "HOSE") == ["AAA", "FPT"]
+    payload = [{"symbol": "fpt"}, {"symbol": "C32"}, {"symbol": "E1VFVN30"}, {"symbol": "FUEVFVND"}, {"symbol": "AAA"}, {"x": 1}]
+    assert universe.parse(payload, "HOSE") == ["AAA", "C32", "FPT"]
     with pytest.raises(ValueError):
         universe.parse({"symbol": "FPT"}, "HOSE")
     with pytest.raises(ValueError):

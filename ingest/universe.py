@@ -31,7 +31,7 @@ def parse(payload, group: str) -> list[str]:
     if not isinstance(payload, list):
         raise ValueError(f"{group}: expected a list")
     syms = sorted({x["symbol"].upper() for x in payload if isinstance(x, dict) and x.get("symbol")})
-    stocks = [s for s in syms if len(s) == 3 and s.isalpha()]
+    stocks = [s for s in syms if len(s) == 3 and s.isalnum()]   # stock codes may hold digits (C32, L10)
     if not stocks:
         raise ValueError(f"{group}: no stock symbols")
     return stocks
