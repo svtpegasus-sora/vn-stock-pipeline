@@ -31,15 +31,19 @@
   không phải lời khuyên đầu tư): ma20_breakout_volume 874 lệnh, thắng 42%, TB −0,28%/lệnh sau phí, DD −58%;
   rsi_oversold_rebound 291 lệnh, 41%, −0,15%; ma5_over_ma20_trend 725 lệnh, 48%, +0,11%, DD −22%; mua mọi phiên −0,24%.
   Phí + thuế ~0,4% khứ hồi ăn gần hết lợi nhuận gộp. backtest/requirements-backtest.txt (scikit-learn, tabulate). 18 test xanh.
+- B3: `python -m backtest.model` (VN30, walk-forward 2018-2026; LogisticRegression + HistGradientBoosting, 4 luồng, 17 đặc trưng
+  gồm 3 đặc trưng thị trường cùng ngày) → backtest/reports/model_summary.md/.csv. AUC ngoài mẫu 0,50-0,56 (yếu).
+  HGB p>=0,55 top3: 2126 lệnh, thắng 51%, +0,27%/lệnh sau phí, DD −40%; p>=0,60: +0,42%, DD −32%; tốt hơn cả 3 luật
+  (luật tốt nhất ma5_over_ma20_trend +0,09%). Có ghi chú thiên lệch chọn ngưỡng. 22 test xanh (thêm test walk-forward không rò rỉ).
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
 - (không có)
 
 ## Tiếp theo
-- B3: backtest/model.py: LogisticRegression (chuẩn hoá) và HistGradientBoosting (n_jobs/OMP 4 luồng) đoán P(fwd_net_return > 0);
-  walk-forward theo năm (train các năm trước, bỏ dòng có label_date >= ngày đầu năm test), tín hiệu khi p >= ngưỡng;
-  so với luật mốc qua engine; báo cáo backtest/reports/model_summary.md. Test walk-forward không rò rỉ.
+- B4: signals/tonight.py: huấn luyện HGB trên mọi nhãn đã biết, chấm điểm phiên cuối cùng; bảng signals.signals_daily
+  (ghi bằng DuckDB, không xoá ngày cũ) + view signals.signals_tonight cho app; cột: run_date, signal_date, entry_date,
+  symbol, probability, ref_price, take_profit, stop_loss (theo ATR), hold_rule, model, disclaimer. signals/README.md.
 
 ## Vướng mắc
 - Cần Phiên 1 (pytest.ini thuộc Phiên 1): thêm `backtest signals` vào `testpaths` để CI chạy test của Phiên 2
