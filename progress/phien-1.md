@@ -22,13 +22,20 @@
 - M4: `.github/workflows/ci.yml` (Python 3.12, ruff, pytest với thư mục dữ liệu trống; dbt build target `ci` chỉ khi có `dbt/dbt_project.yml`).
   requirements ghim đúng phiên bản; đã thử cài vào venv mới: 31 test xanh, ruff sạch.
 
+- M5: README.md tiếng Anh (bài toán, kiến trúc mermaid, cách chạy, giới hạn), docs/architecture.md (sơ đồ mermaid, bảng thành phần,
+  lý do thiết kế). Còn thiếu ảnh demo (xem Vướng mắc).
+
 ## Đang làm
-- M5: README và docs/architecture.md.
+- Việc thêm: viết sẵn docker-compose.yml PostgreSQL và profile dbt-postgres (chỉ viết file, không chạy).
 
 ## Tiếp theo
-- M5: README.md tiếng Anh (bài toán, kiến trúc, cách chạy, giới hạn; chỗ cho ảnh demo), docs/architecture.md có sơ đồ mermaid.
+- Việc thêm, theo thứ tự: (1) `deploy/postgres/docker-compose.yml` + `deploy/postgres/profiles.example.yml` (dbt-postgres), chỉ viết
+  file; (2) mở rộng ra toàn HOSE: lấy danh sách mã HOSE (Vietcap getByGroup?group=HOSE), backfill chạy nền, ước tính ~400 mã x 3 s;
+  (3) dữ liệu khối ngoại: thăm dò nguồn trước, ghi vào docs/data-sources.md; (4) Dagster: chỉ làm khi Sora đồng ý thêm phụ thuộc lớn.
 
 ## Vướng mắc
+- Ảnh demo cho README: quy tắc không cho mở ảnh trên máy, nên mình không tự chụp rồi kiểm tra được. Sora chụp màn hình
+  `streamlit run app/streamlit_app.py` và lưu vào `docs/img/demo.png`, hoặc cho phép mình chụp bằng trình duyệt không giao diện.
 - Cần Phiên 2: CI chạy `dbt build --target ci` trong `dbt/` với `DBT_PROFILES_DIR=dbt`, nên `dbt/profiles.yml` cần target `ci`
   chỉ dùng seed (không đọc Parquet thật, không gọi mạng). Gói dbt ghi vào `dbt/requirements-dbt.txt` nếu muốn ghim phiên bản.
 - Cần Phiên 2: tên bảng giá ở mart (app ưu tiên `fct_daily_price`) và tên bảng tín hiệu trong `signals/README.md`
