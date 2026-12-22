@@ -8,14 +8,18 @@
   - biến `raw_mode` (parquet/seed, mặc định seed khi target ci), macro `raw_relation`.
   - seed sinh bằng `dbt/scripts/make_sample_seed.py`: 4 mã (3 VN30 + AAA), 300 phiên, cài sẵn 1 dòng trùng, 1 nến lỗi high/low, 1 phiên KL 0, 2 phiên tạm ngừng.
   - base_daily_prices (bỏ trùng, giữ ingested_at mới nhất), stg_universe. `dbt build` xanh cả ci và dev (1 061 856 dòng, 412 mã).
+- A1: stg_trading_calendar (ngày là phiên khi ≥ 50% mã đang niêm yết có dòng; 2985 phiên, loại 23-24/1/2018),
+  stg_daily_prices (sửa high/low, giữ raw_high/raw_low; cờ is_ohlc_repaired 356, is_zero_volume 68 163, is_on_calendar
+  (92 dòng ngoài lịch), missing_sessions_before (729 phiên thiếu), is_limit_breach (> 7,5%), is_extreme_move (> 30%)).
+  Test chung tự viết (không cần dbt deps): unique_combination_of_columns, expression_is_true. 19 test xanh cả ci và dev.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
 - (không có)
 
 ## Tiếp theo
-- A1: stg_trading_calendar (ngày có ≥ 50% mã đang niêm yết giao dịch) và stg_daily_prices: sửa nến high/low lỗi
-  (cờ is_ohlc_repaired), cờ KL 0, cờ phiên ngoài lịch (23-24/1/2018), số phiên thiếu trước dòng, % thay đổi, cờ vượt biên độ 7%.
+- A2: marts/fct_daily_prices (dòng trong lịch từ stg), dim_trading_calendar (năm, tháng, thứ, phiên D+1..D+3),
+  dim_symbol (ngày đầu/cuối, số phiên, in_vn30, in_hose), mart_indicators (MA5/20/50, RSI14, ATR14, vol_ratio20, ret_t2, ret_t3).
 
 ## Vướng mắc
 - (chưa có)

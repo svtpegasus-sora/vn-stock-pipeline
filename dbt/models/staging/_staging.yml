@@ -1,0 +1,128 @@
+version: 2
+
+models:
+  - name: base_daily_prices
+    description: Raw rows cast to the contract types; one row per (symbol, trade_date), newest ingested_at wins.
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [symbol, trade_date]
+    columns:
+      - name: symbol
+        description: Ticker, upper case.
+        tests: [not_null]
+      - name: trade_date
+        description: Session date (Vietnam calendar).
+        tests: [not_null]
+      - name: open
+        description: Adjusted open price, VND.
+      - name: high
+        description: Adjusted high price as delivered by the source, VND.
+      - name: low
+        description: Adjusted low price as delivered by the source, VND.
+      - name: close
+        description: Adjusted close price, VND.
+      - name: volume
+        description: Matched volume, shares.
+      - name: is_adjusted
+        description: True when prices are adjusted backward for corporate actions (always true in contract v2).
+      - name: source
+        description: API the row came from (vndirect_dchart, vietcap, entrade).
+      - name: ingested_at
+        description: When the row was written by the downloader (UTC).
+      - name: n_duplicates_dropped
+        description: Number of other rows with the same key that were dropped.
+
+  - name: stg_universe
+    description: Current index memberships (VN30, HOSE) from data/raw/universe. Today's list, applied to the past.
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [symbol, grp]
+    columns:
+      - name: symbol
+        description: Ticker.
+        tests: [not_null]
+      - name: grp
+        description: Group name, e.g. VN30 or HOSE.
+        tests: [not_null]
+      - name: as_of
+        description: Date the list was taken.
+
+  - name: stg_trading_calendar
+    description: >
+      Every date that has at least one price row, with the share of listed symbols that traded. A date is a
+      session when at least var('calendar_min_share') of the symbols listed at that time traded (no official
+      holiday calendar is available). Excludes e.g. 23-24/01/2018, which only symbols then on HNX/UPCoM have.
+    columns:
+      - name: trade_date
+        description: Candidate date.
+        tests: [unique, not_null]
+      - name: n_symbols_traded
+        description: Symbols with a row on this date.
+      - name: n_symbols_listed
+        description: Symbols whose first..last row range covers this date.
+      - name: is_session
+        description: True when the date is treated as a market session.
+        tests: [not_null]
+
+  - name: stg_daily_prices
+    description: >
+      Typed, de-duplicated daily prices with quality flags. OHLC is repaired (high/low widened to cover open
+      and close; originals kept in raw_high/raw_low). Rows off the derived calendar are kept but flagged.
+    tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [symbol, trade_date]
+    columns:
+      - name: symbol
+        description: Ticker, upper case.
+        tests: [not_null]
+      - name: trade_date
+        description: Session date.
+        tests: [not_null]
+      - name: open
+        description: Adjusted open, VND.
+      - name: high
+        description: Adjusted high, VND, repaired to be >= max(open, close).
+      - name: low
+        description: Adjusted low, VND, repaired to be <= min(open, close).
+      - name: close
+        description: Adjusted close, VND.
+        tests: [not_null]
+      - name: volume
+        description: Matched volume, shares.
+      - name: is_adjusted
+        description: Prices adjusted backward for corporate actions.
+      - name: source
+        description: API the row came from.
+      - name: ingested_at
+        description: When the row was written by the downloader (UTC).
+      - name: raw_high
+        description: High as delivered by the source, before repair.
+      - name: raw_low
+        description: Low as delivered by the source, before repair.
+      - name: n_duplicates_dropped
+        description: Rows with the same key dropped in base_daily_prices.
+      - name: is_on_calendar
+        description: True when trade_date is a session in stg_trading_calendar.
+      - name: session_idx
+        description: Running number of the session in the market calendar (null off calendar).
+      - name: prev_trade_date
+        description: Previous row's date for this symbol (same calendar status).
+      - name: prev_close
+        description: Previous row's close for this symbol.
+      - name: missing_sessions_before
+        description: Market sessions between the previous row and this one with no row for the symbol (gap, suspension).
+      - name: pct_change
+        description: close / prev_close - 1.
+      - name: is_ohlc_repaired
+        description: True when the source high/low did not cover open/close (or were null) and were repaired.
+      - name: is_zero_volume
+        description: True when volume is 0 or null (no matched trade).
+      - name: is_limit_breach
+        description: >
+          True when |pct_change| exceeds the HOSE 7% limit plus tolerance. Expected for first sessions after
+          listing (20% limit), periods on HNX/UPCoM, and adjustment gaps.
+      - name: is_extreme_move
+        description: True when |pct_change| > 30%, beyond any HOSE limit; likely a bad print or adjustment gap.

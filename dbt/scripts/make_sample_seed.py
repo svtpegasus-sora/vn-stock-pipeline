@@ -68,12 +68,12 @@ def main():
     dup[9] = "2026-12-21 06:00:00+00"  # older copy of the same key: staging keeps the newest
     rows.insert(11, dup)
     with open(SEEDS / "sample_daily_prices.csv", "w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["symbol", "trade_date", "open", "high", "low", "close", "volume", "is_adjusted", "source",
                     "ingested_at"])
         w.writerows(rows)
     with open(SEEDS / "sample_universe.csv", "w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["symbol", "grp", "as_of"])
         w.writerows([[s, "VN30", "2026-12-22"] for s in VN30])
         w.writerows([[s, "HOSE", "2026-12-22"] for s in SYMBOLS])
