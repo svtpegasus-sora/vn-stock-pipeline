@@ -1,11 +1,14 @@
 """B4: score the last session and write tonight's signals to DuckDB.
 
-    python -m signals.tonight [--threshold 0.55] [--top-k 3] [--dry-run]
+    python -m signals.tonight [--threshold nested|0.55] [--top-k 3] [--dry-run]
 
 Trains HistGradientBoosting on every label known so far (point-in-time VN30: rows of symbols that were in the
 index on that day, including former members), scores each current member's row on the last market session S
 (data up to S's close) and writes signals.signals_daily (one row per symbol and signal date; a rerun
 replaces that date) plus view signals.signals_tonight (latest date). Columns: signals/README.md.
+Threshold (default "nested", chosen by Sora on 22/12/2026): picked like backtest/nested.py, from the walk-forward
+out-of-sample trades of every candidate that were already closed before S (best mean net return per trade, at least
+100 trades). A number instead fixes the threshold.
 Results come from past data and are not investment advice.
 """
 from __future__ import annotations
@@ -19,7 +22,8 @@ from threadpoolctl import threadpool_limits
 
 from backtest import engine as E
 from backtest.data import connect, load_calendar, load_prices
-from backtest.model import MAX_THREADS, MODEL_FEATURES, make_dataset, make_models
+from backtest.model import MAX_THREADS, MODEL_FEATURES, make_dataset, make_models, pick_signals, walk_forward
+from backtest.nested import CANDIDATES, choose_threshold
 
 DISCLAIMER = "Kết quả từ dữ liệu quá khứ, không phải lời khuyên đầu tư."
 TP_ATR = 1.5
@@ -30,7 +34,8 @@ COLUMNS = {
     "signal_date": "DATE", "symbol": "VARCHAR", "rank": "INTEGER", "probability": "DOUBLE", "is_signal": "BOOLEAN",
     "ref_price": "DOUBLE", "atr14": "DOUBLE", "take_profit": "DOUBLE", "stop_loss": "DOUBLE",
     "max_entry_price": "DOUBLE", "entry_date": "DATE", "earliest_exit_date": "DATE", "hold_rule": "VARCHAR",
-    "model": "VARCHAR", "threshold": "DOUBLE", "train_rows": "BIGINT", "train_until": "DATE",
+    "model": "VARCHAR", "threshold": "DOUBLE", "threshold_method": "VARCHAR", "train_rows": "BIGINT",
+    "train_until": "DATE",
     "run_at": "TIMESTAMP WITH TIME ZONE", "disclaimer": "VARCHAR",
 }
 
@@ -48,9 +53,28 @@ def hold_rule(entry: pd.Timestamp, exit_: pd.Timestamp, tp: float, sl: float, ma
             f"năm không cải thiện ổn định, nên chưa dùng.")
 
 
-def score(prices: pd.DataFrame, cal: pd.DatetimeIndex, threshold: float = 0.55, top_k: int = 3,
+def nested_threshold(d: pd.DataFrame, prices: pd.DataFrame, cal: pd.DatetimeIndex, top_k: int = 3,
+                     first_test_year: int = 2018, min_trades: int = 100,
+                     params: E.Params = E.Params()) -> tuple[float, str]:
+    """Threshold from walk-forward out-of-sample HGB trades closed before the last session (no look-ahead)."""
+    pred = walk_forward(d, first_test_year, {"hgb": make_models()["hgb"]})
+    last = cal.max()
+    hist = {}
+    for th in CANDIDATES:
+        t, _ = E.run(prices, pick_signals(pred, "p_hgb", th, top_k), cal, params)
+        hist[th] = t[t["exit_date"] < last]
+    th, avg, n = choose_threshold(hist, min_trades)
+    # the selection score is optimistic (best of several candidates); the honest result is in nested_threshold.md
+    return th, f"nested: chosen on {n} closed out-of-sample trades (see backtest/reports/nested_threshold.md)"
+
+
+def score(prices: pd.DataFrame, cal: pd.DatetimeIndex, threshold: float | str = "nested", top_k: int = 3,
           params: E.Params = E.Params()) -> pd.DataFrame:
     d = make_dataset(prices, params.costs, params.exit_after)
+    if threshold == "nested":
+        threshold, method = nested_threshold(d, prices, cal, top_k, params=params)
+    else:
+        threshold, method = float(threshold), "fixed"
     last = cal.max()
     train = d[d["label_date"].notna() & (d["label_date"] <= last)]
     today = d[d["trade_date"] == last].copy()
@@ -81,6 +105,7 @@ def score(prices: pd.DataFrame, cal: pd.DatetimeIndex, threshold: float = 0.55, 
     out["hold_rule"] = [hold_rule(entry, exit_, r.take_profit, r.stop_loss, r.max_entry_price) for r in out.itertuples()]
     out["model"] = MODEL
     out["threshold"] = threshold
+    out["threshold_method"] = method
     out["train_rows"] = len(train)
     out["train_until"] = train["label_date"].max().date()
     out["run_at"] = pd.Timestamp.now(tz="UTC")
@@ -92,11 +117,17 @@ def write(con, df: pd.DataFrame) -> None:
     cols = ", ".join(f'"{c}" {t}' for c, t in COLUMNS.items())
     con.execute("create schema if not exists signals")
     con.execute(f"create table if not exists signals.signals_daily ({cols}, primary key (signal_date, symbol))")
+    have = {r[0] for r in con.execute("select column_name from information_schema.columns "
+                                      "where table_schema = 'signals' and table_name = 'signals_daily'").fetchall()}
+    for c, t in COLUMNS.items():  # columns added after the table was first created (older rows get null)
+        if c not in have:
+            con.execute(f'alter table signals.signals_daily add column "{c}" {t}')
     con.execute("begin")
     try:
         con.register("new_signals", df)
         con.execute("delete from signals.signals_daily where signal_date in (select distinct signal_date from new_signals)")
-        con.execute(f"insert into signals.signals_daily select {', '.join(chr(34) + c + chr(34) for c in COLUMNS)} from new_signals")
+        names = ", ".join(f'"{c}"' for c in COLUMNS)  # by name: added columns sit at the end of older tables
+        con.execute(f"insert into signals.signals_daily ({names}) select {names} from new_signals")
         con.execute("""create or replace view signals.signals_tonight as
                        select * from signals.signals_daily
                        where signal_date = (select max(signal_date) from signals.signals_daily)
@@ -111,7 +142,8 @@ def write(con, df: pd.DataFrame) -> None:
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--threshold", type=float, default=0.55)
+    ap.add_argument("--threshold", default="nested",
+                    help="'nested' (default): chosen from closed out-of-sample trades before S; or a fixed number")
     ap.add_argument("--top-k", type=int, default=3)
     ap.add_argument("--dry-run", action="store_true", help="print only, do not write to the warehouse")
     a = ap.parse_args(argv)
@@ -126,7 +158,9 @@ def main(argv=None):
     print(f"Tín hiệu cho phiên {df['entry_date'].iloc[0]} (dữ liệu tới hết {df['signal_date'].iloc[0]}), "
           f"chạy lúc {dt.datetime.now():%d/%m/%Y %H:%M}")
     print(show.head(10).to_string(index=False, float_format=lambda x: f"{x:,.2f}"))
-    print(f"\n{df['hold_rule'].iloc[0]}\n{DISCLAIMER}")
+    print(f"\nNgưỡng {df['threshold'].iloc[0]:.3f} ({df['threshold_method'].iloc[0]}); "
+          f"{int(df['is_signal'].sum())} mã đạt.")
+    print(f"{df['hold_rule'].iloc[0]}\n{DISCLAIMER}")
 
 
 if __name__ == "__main__":

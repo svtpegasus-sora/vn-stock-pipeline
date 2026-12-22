@@ -148,7 +148,8 @@ def build(summary: pd.DataFrame, trades: dict, eq: pd.DataFrame, n_symbols: int,
         f"<div class='disc'>{html.escape(DISCLAIMER)}</div>",
         "<p class='note'>Tín hiệu dùng dữ liệu tới hết phiên S; mua giá mở cửa phiên kế tiếp D, bán ATC phiên D+2; phí 0,15% mỗi chiều, "
         "thuế bán 0,1%, lô 100, bỏ lệnh khi mở cửa chạm trần. Mô hình huấn luyện walk-forward theo năm, ngưỡng chọn lồng. "
-        "Chỉ tín hiệu khi mã thuộc rổ VN30 vào ngày tín hiệu (lịch sử rổ từ thông báo HOSE, từ 28/07/2014).</p>",
+        "Chỉ tín hiệu khi mã thuộc rổ VN30 vào ngày tín hiệu (lịch sử rổ từ thông báo HOSE, từ 28/07/2014). "
+        "Tín hiệu tối nay (python -m signals.tonight) dùng ngưỡng chọn lồng như đường 'HGB ngưỡng lồng'.</p>",
         "<h2>Đường vốn (thang log, bắt đầu 1,0)</h2>",
         "<p class='note'>Vốn chia 3 phần; mỗi ngày vào lệnh dùng một phần, chia đều cho các mã được chọn.</p>",
         f"<div class='legend'>{legend}</div><div id='chart'></div>",

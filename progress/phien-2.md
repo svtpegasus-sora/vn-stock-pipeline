@@ -93,24 +93,27 @@
   - ATR (kết luận giờ sinh từ số liệu): thoát theo ATR chọn lồng giảm DD rõ (−18% → −7%; −48% → −23%) nhưng CAGR lẫn lộn
     (0,9% → 0,4%; −6,4% → −1,4%). Giữ lệnh lỗ thêm vẫn không giúp. signals.tonight giữ luật bán ATC D+2, sửa câu hold_rule.
   86 test xanh; tín hiệu 22/12: không mã nào đạt p >= 0,55.
+- Đề xuất 6 (Sora chọn 22/12 16:24 "Đổi sang ngưỡng lồng"): signals.tonight mặc định `--threshold nested`: mỗi lần chạy
+  walk-forward như backtest, chọn ngưỡng trong 0,45-0,75 từ lệnh ngoài mẫu đã đóng trước ngày tín hiệu (tối thiểu 100 lệnh);
+  vẫn cho số cố định. Cột mới threshold_method (bảng cũ tự thêm cột, insert theo tên cột). Chạy 22/12: ngưỡng 0,70, 0 mã đạt.
+  README, báo cáo HTML cập nhật. Test mới: ngưỡng lồng là ứng viên hợp lệ, thêm cột vào bảng cũ.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
 
 ## Đang làm
-- (không có) Xong Đề xuất 1. Dừng theo quy tắc 14, chờ Sora.
+- (không có) Xong Đề xuất 1 và 6. Dừng theo quy tắc 14, chờ Sora.
 
 ## Tiếp theo
-- Chờ Sora quyết các đề xuất còn lại (5, 6, 7 ở mục Đề xuất).
+- Chờ Sora quyết các đề xuất còn lại (5, 7 ở mục Đề xuất).
 - Chạy hằng ngày (tay): `python -m ingest.daily` → `cd dbt; dbt build` → `python -m signals.tonight`; báo cáo: `python -m backtest.refresh`.
 
-## Đề xuất (1, 2, 3, 4 đã làm; 5 để sau; 6, 7 chờ Sora)
+## Đề xuất (1, 2, 3, 4, 6 đã làm; 5 để sau; 7 chờ Sora)
 1. Backtest không thiên lệch sống sót: dùng snapshots.snap_universe (bắt đầu từ 22/12/2026) và thêm lịch sử rổ VN30 từ
    thông báo rà soát của HOSE (cần Phiên 1 tải và thêm vào giao kèo).
 2. Huấn luyện trên toàn HOSE (412 mã) rồi lọc VN30 khi ra tín hiệu: nhiều dữ liệu hơn, có thể ổn định AUC; cần lọc thanh khoản.
 3. Chọn ngưỡng xác suất bằng walk-forward lồng (ngưỡng chọn trên năm trước) để bỏ thiên lệch chọn ngưỡng trong báo cáo.
 4. Backtest riêng chốt lời/cắt lỗ theo ATR trong phiên chiều D+2 (hiện chỉ để tham khảo).
 5. Lịch chạy hằng ngày: sau ingest.daily chạy `dbt build` rồi `python -m signals.tonight` (có thể gắn vào Dagster của Phiên 1).
-6. signals.tonight: với rổ theo thời gian, ngưỡng cố định 0,55 âm sau phí (−0,09%/lệnh); ngưỡng chọn lồng (hiện 0,70) dương
-   (+0,29%/lệnh, ít lệnh). Đề xuất đổi mặc định sang ngưỡng lồng, cập nhật mỗi lần chạy. Chờ Sora quyết.
+6. Đã làm (22/12): signals.tonight dùng ngưỡng chọn lồng làm mặc định.
 7. signals.tonight học trên HOSE đủ thanh khoản (với rổ theo thời gian nhỉnh hơn học trên VN30: +1,14% vs +0,83%/lệnh, DD thấp hơn)
    và cân nhắc thoát theo ATR (giảm sụt giảm khoảng một nửa). Chờ Sora quyết.
 
