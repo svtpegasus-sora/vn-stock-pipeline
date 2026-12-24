@@ -32,7 +32,7 @@ top of it can be trusted.
 |---|---|
 | **Data** | 1,074,340 daily price rows for 417 stocks, from January 2015 to 22 December 2026 |
 | **Coverage** | 412 stocks on HOSE (the Ho Chi Minh City Stock Exchange) and 5 that left it |
-| **Checks** | 145 Python tests, 51 dbt tests on the sample build, 9 data checks after each daily run |
+| **Checks** | 146 Python tests, 51 dbt tests on the sample build, 9 data checks after each daily run |
 | **Output** | 5-page dashboard and a read-only API with 14 endpoints |
 
 The real prices are not in this repository, because the sources do not clearly allow redistribution.
@@ -186,6 +186,9 @@ each side and a 0.1% sales tax. The test period is 2019 to 22 December 2026.
 - Slippage (getting a worse price than expected) and limits on how much can be bought are not included.
 - The "hold VN30" figure is an equal-weight index calculated in this project, before trading costs. It is not the
   official VN30 index.
+- The 185 million and −41% figures come from the dashboard on real data on 22 December 2026
+  ([screenshot](https://github.com/svtpegasus-sora/vn-stock-pipeline/blob/53c786c/docs/img/dashboard-model.png),
+  [code](app/views/model.py)). They cannot be recalculated from this repository, because the real prices are not in it.
 
 Full reports, in Vietnamese: [model in use](backtest/reports/tonight_config.md),
 [survivorship bias](backtest/reports/survivorship.md), [fees](backtest/reports/fee_sensitivity.md),
@@ -213,7 +216,7 @@ Then open <http://localhost:8501>.
 
 ```bash
 pip install -r requirements.txt -r requirements-dev.txt
-pip install -r backtest/requirements-backtest.txt -r dbt/requirements-dbt.txt tzdata
+pip install -r backtest/requirements-backtest.txt -r dbt/requirements-dbt.txt
 ruff check .
 pytest
 ```

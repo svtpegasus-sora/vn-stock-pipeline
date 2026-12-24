@@ -38,7 +38,7 @@ dùng bản đó. Cách tạo lại bộ mẫu và cách đưa lên Streamlit Co
 | **Làm gì** | Mỗi ngày giao dịch, lúc 16:00: tải giá của 417 mã và số liệu mua/bán của nhà đầu tư nước ngoài, dựng lại kho dữ liệu, chấm điểm các mã VN30 cho phiên mai, rồi tự kiểm tra chất lượng dữ liệu. Không cần ai bấm nút. |
 | **Dữ liệu** | 1,07 triệu dòng giá ngày (2015 → nay): 412 mã HOSE + 5 mã từng thuộc VN30 đã rời sàn; lịch sử thành phần rổ VN30 từ 2014, dựng lại từ thông báo công khai của HOSE. |
 | **Công nghệ** | Python, Parquet, DuckDB, dbt, Dagster, Windows Task Scheduler, scikit-learn, Streamlit, FastAPI, pytest, GitHub Actions. |
-| **Kiểm soát chất lượng** | 145 test tự động (không cần mạng), 51 dbt tests, 9 kiểm tra chất lượng dữ liệu sau mỗi lần nạp, giao kèo dữ liệu (data contract) có số phiên bản. |
+| **Kiểm soát chất lượng** | 146 test tự động (không cần mạng), 51 dbt tests, 9 kiểm tra chất lượng dữ liệu sau mỗi lần nạp, giao kèo dữ liệu (data contract) có số phiên bản. |
 | **Dashboard và API** | Dashboard 5 trang cho người không rành chứng khoán: mỗi trang một câu kết luận, một biểu đồ, giải thích thuật ngữ ngay tại chỗ ([xem](#dashboard)). API chỉ đọc 14 endpoint, có Swagger ([xem](#api)). |
 | **Bài học đáng giá nhất** | Dùng rổ VN30 *hôm nay* để backtest cho *quá khứ* làm kết quả đẹp hơn thực tế hơn 4 lần (+1,28% so với +0,29% mỗi lệnh). Phải dựng lại rổ theo từng thời điểm mới đo đúng ([chi tiết](#kết-quả)). |
 
@@ -137,6 +137,10 @@ Dù vậy, 100 triệu theo mô hình thành 128 triệu (2019 → 22/12/2026), 
 ít rủi ro hơn (sụt giảm −13% so với −41%) nhưng phần lớn thời gian không có lệnh, và từ 2023 gần như không có tín hiệu
 ([backtest/reports/tonight_config.md](backtest/reports/tonight_config.md)).
 
+Nguồn của 185 triệu và −41%: trang "Mô hình" trên dữ liệu thật ngày 22/12/2026 ([ảnh chụp](https://github.com/svtpegasus-sora/vn-stock-pipeline/blob/53c786c/docs/img/dashboard-model.png)). Rổ VN30 là chỉ số
+tự tính, mỗi mã một tỉ trọng như nhau ([app/export.py](app/export.py)); mức sụt giảm do `_drawdown()` trong
+[app/views/model.py](app/views/model.py) tính. Giá thật không có trong repo nên không tính lại được từ bản clone.
+
 **Thiên lệch sống sót, đo được:** với mô hình chỉ học trên VN30, nếu dùng rổ VN30 *hôm nay* cho cả quá khứ thì lãi trung bình là
 +1,28% mỗi lệnh, hơn 4 lần con số đúng (+0,29%), vì tập dữ liệu chỉ còn các mã "sống sót"
 ([backtest/reports/survivorship.md](backtest/reports/survivorship.md)). Kết luận thẳng thắn: lợi thế sau phí mỏng, dựa trên
@@ -146,8 +150,8 @@ Dù vậy, 100 triệu theo mô hình thành 128 triệu (2019 → 22/12/2026), 
 
 ### Chất lượng dữ liệu (sau mỗi lần nạp, `python -m ingest.quality`)
 
-Mỗi kiểm tra là một câu hỏi bằng lời thường; kết quả ghi ra `data/quality/raw_checks.parquet` để dashboard hiển thị
-(thống kê theo từng mã có thêm ở bảng dbt `marts.mart_data_quality`).
+Mỗi kiểm tra là một câu hỏi bằng lời thường; kết quả ghi ra `data/quality/raw_checks.parquet`. Dashboard chưa đọc
+file này: trang "Dữ liệu đến từ đâu?" lấy số từ bảng dbt `marts.mart_data_quality`.
 
 | Câu hỏi | Kết quả 22/12/2026 |
 |---|---|
@@ -212,13 +216,14 @@ pip install -r dbt/requirements-dbt.txt -r backtest/requirements-backtest.txt
 
 $env:VN_STOCK_DATA = "D:\Projects\Stock\data"   # nơi chứa Parquet và phản hồi gốc (mặc định)
 
+python -m ingest.universe VN30 HOSE  # danh sách mã; phải chạy trước @HOSE
 python -m ingest.backfill @HOSE      # lịch sử toàn sàn từ 2015 (khoảng 20 phút, 3 giây/lần gọi)
 python -m ingest.run_all             # việc hằng ngày: giá → khối ngoại → dbt build → tín hiệu → dữ liệu dashboard → kiểm tra chất lượng
 python -m ingest.quality             # chỉ kiểm tra chất lượng
 streamlit run app/streamlit_app.py   # dashboard
 uvicorn api.main:app --port 8000     # API, Swagger ở http://localhost:8000/docs
 
-pytest                               # 145 test, không cần mạng
+pytest                               # 146 test, không cần mạng
 ruff check .
 ```
 
@@ -230,7 +235,7 @@ ruff check .
 - **Dagster** (tùy chọn, `pip install -r requirements-orchestration.txt`): `dagster dev -m orchestration.definitions`
   hiện đồ thị asset (danh sách mã → giá → khối ngoại → kiểm tra chất lượng; giá → các model dbt → tín hiệu → dữ liệu dashboard) và lịch sử
   chạy. Job `daily_pipeline` làm đúng việc của tác vụ hằng ngày; lịch của Dagster tắt sẵn để không chạy trùng.
-- Đừng mở dashboard lúc 16:00: DuckDB khóa file khi đang đọc, làm `dbt build` không ghi được.
+- Dashboard và API có thể mở suốt lúc 16:00: chúng chỉ đọc bản trích Parquet, không mở kho DuckDB.
 
 ## Giới hạn
 

@@ -31,7 +31,7 @@ from signals import tonight
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "app" / "sample"
-SEED = 42
+SEED = 1   # the sample backtest must choose "B: HOSE", like the real one (checked in api/tests/test_api.py)
 SYMBOLS = [f"M{i:02d}" for i in range(1, 41)]
 START, END = "2015-01-05", "2026-12-22"
 NOW = datetime(2026, 12, 22, 9, 20, tzinfo=timezone.utc)   # fixed, so a rerun changes nothing
