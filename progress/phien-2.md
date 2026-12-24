@@ -139,6 +139,10 @@
   hiệu 22/12 trong kho repo chính chạy lúc 16:47 bằng code cũ, mặc định HOSE vào main lúc 16:49; lượt chạy 16:00 sau sẽ dùng
   HOSE. API giờ ghi `training_set`, `config_in_use`, `matches_config_in_use` và một ghi chú khi lệch. 131 test xanh.
 - Ghi chú: một phiên khác lỡ ghi vào wt-p2 lúc 14:40; đã dọn, chỉ còn commit merge main 118eae3 của nó (không ảnh hưởng).
+- Chế độ demo cho link công khai (24/12): không có `warehouse/dashboard/meta.parquet` thì dashboard đọc `app/sample/` (40 mã
+  tưởng tượng, seed cố định, tạo bằng `python -m app.make_sample` qua đúng dbt, backtest, tín hiệu và app.export) và ghi rõ
+  là dữ liệu mẫu. `app/requirements.txt` riêng cho Streamlit Community Cloud; CI thêm job `dashboard-demo`. Sửa thứ tự cột ở
+  hai biểu đồ xếp hạng (trước đây xếp theo tên mã). Sora cần deploy và điền link vào README.
 
 ## Đang làm
 - (không có) Xong API chỉ đọc (api/). Dừng ở mốc tự nhiên, chờ Sora.
