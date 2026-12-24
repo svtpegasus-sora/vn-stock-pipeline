@@ -26,7 +26,7 @@ def render() -> None:
     v = sig.assign(text=sig["probability"].map(lambda x: L.pct(x, 0, sign=False)),
                    kind=["Đủ điều kiện" if s else "Chưa đủ" for s in sig["is_signal"]])
     xs = alt.Scale(domain=[0, max(1.0, th + 0.05)])
-    base = alt.Chart(v).encode(y=alt.Y("symbol:N", sort=alt.EncodingSortField("probability", order="descending"), title=None),
+    base = alt.Chart(v).encode(y=alt.Y("symbol:N", sort=v["symbol"].tolist(), title=None),
                                x=alt.X("probability:Q", title=None, scale=xs, axis=alt.Axis(format=".0%", tickMinStep=0.01)))
     bars = base.mark_bar(cornerRadiusEnd=4, height=12).encode(
         color=alt.Color("kind:N", title=None, scale=alt.Scale(domain=["Đủ điều kiện", "Chưa đủ"], range=[ui.MAIN, "#b6d5f8"])),

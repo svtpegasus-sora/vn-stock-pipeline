@@ -57,7 +57,7 @@ def render() -> None:
     lo, hi = min(mv["change"].min(), 0), max(mv["change"].max(), 0)
     pad = 0.22 * (hi - lo or 0.01)  # room for the value labels at the bar ends
     xs = alt.Scale(domain=[lo - (pad if lo < 0 else 0), hi + (pad if hi > 0 else 0)], nice=False)
-    ysort = alt.EncodingSortField("change", order="descending")
+    ysort = mv["symbol"].tolist()[::-1]  # a list: a field sort is dropped in layers
     base = alt.Chart(mv).encode(y=alt.Y("symbol:N", sort=ysort, title=None),
                                 x=alt.X("change:Q", title=None, axis=ui.pct_axis(*xs.domain), scale=xs))
     bars = base.mark_bar(cornerRadiusEnd=4, height=13).encode(

@@ -30,8 +30,8 @@ def render() -> None:
     clean = float(allrow["share_clean"].iloc[0]) if len(allrow) else float("nan")
     ui.takeaway(f"Dữ liệu đã có đến phiên {L.day(meta.last_session)}, tải lần gần nhất lúc {_vn_time(meta.last_ingested_at)}. "
                 f"Gồm {L.num(len(sym))} mã cổ phiếu HOSE và "
-                f"{L.num(n_rows / 1e6, 2)} triệu dòng giá từ năm 2015; khoảng {L.pct(clean, 0, sign=False)} số dòng không có "
-                "điểm bất thường nào.")
+                f"{L.num(n_rows / 1e6, 2)} triệu dòng giá từ năm 2015; khoảng {L.pct(clean, int(clean > 0.995), sign=False)} số dòng "
+                "không có điểm bất thường nào.")
 
     st.subheader("Dữ liệu đi qua những bước nào?")
     if ui.is_demo():
