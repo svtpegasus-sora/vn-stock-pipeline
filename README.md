@@ -10,6 +10,25 @@ chất lượng, biến đổi bằng dbt trên DuckDB, chạy backtest và đư
 
 ![Dashboard, trang "Thị trường hôm nay": VN30 qua thời gian, mã tăng/giảm nhiều nhất, số mã tăng mỗi ngày](docs/img/demo.png)
 
+## Live demo
+
+**Link:** _(chưa có, điền link Streamlit vào đây)_
+
+Bản demo chạy bằng **dữ liệu mẫu do máy tự tạo** (40 cổ phiếu tưởng tượng M01 đến M40): không phải giá thật, không phải
+lời khuyên đầu tư. Mỗi trang đều ghi rõ điều này.
+
+Chạy demo trên máy (Python 3.12, không cần tải dữ liệu, không cần tài khoản):
+
+```bash
+git clone https://github.com/svtpegasus-sora/vn-stock-pipeline.git
+cd vn-stock-pipeline
+pip install -r app/requirements.txt
+streamlit run app/streamlit_app.py
+```
+
+Dashboard tự dùng bộ mẫu trong `app/sample/` khi chưa có bản trích thật ở `warehouse/dashboard/`; có bản trích thật thì
+dùng bản đó. Cách tạo lại bộ mẫu và cách đưa lên Streamlit Community Cloud: [app/README.md](app/README.md).
+
 ## Đọc trong 2 phút
 
 | | |
