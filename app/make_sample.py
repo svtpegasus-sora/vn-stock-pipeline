@@ -141,6 +141,8 @@ def main() -> None:
 
     tables["meta"][["exported_at", "warehouse_modified"]] = pd.Timestamp(NOW)
     tables["signals"]["run_at"] = tables["dbt_results"]["generated_at"] = pd.Timestamp(NOW)
+    for name in ("symbols", "quality"):   # dbt gives these no fixed row order
+        tables[name] = tables[name].sort_values("symbol", ignore_index=True)
     p = tables["prices"]
     p = p[p["trade_date"] > pd.Timestamp(END) - pd.DateOffset(years=PRICE_YEARS)]
     tables["prices"] = p.sort_values(["symbol", "trade_date"], ignore_index=True).round(
