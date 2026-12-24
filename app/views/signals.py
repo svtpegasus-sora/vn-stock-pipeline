@@ -57,7 +57,8 @@ def render() -> None:
         "Mã": h["signal_date"].map(picks).fillna("không có"),
         "Khả năng cao nhất": h["top"].map(lambda x: L.pct(x, 0, sign=False)),
         "Mức yêu cầu": h["th"].map(lambda x: L.pct(x, 0, sign=False))}), hide_index=True, width="stretch")
-    ui.note(f"Tín hiệu được lưu từ {L.day(allsig['signal_date'].min())}. Kết quả thực tế của các tín hiệu cũ sẽ được theo dõi khi có đủ dữ liệu.")
+    ui.note(f"Tín hiệu được lưu từ {L.day(allsig['signal_date'].min())}. "
+            "Kết quả thực tế của các tín hiệu cũ sẽ được theo dõi khi có đủ dữ liệu.")
 
     ui.glossary({
         "Khả năng có lãi": "Mô hình ước tính xác suất mua ở giá mở cửa sáng mai rồi bán sau 2 phiên sẽ lãi sau phí và thuế. "

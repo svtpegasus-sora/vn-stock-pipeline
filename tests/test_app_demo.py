@@ -21,7 +21,7 @@ def _charts(at: AppTest) -> int:
     return len(at.get("arrow_vega_lite_chart")) + len(at.get("vega_lite_chart"))
 
 
-@pytest.mark.parametrize("page, charts", zip(PAGES, [3, 2, 3, 1, 2]))
+@pytest.mark.parametrize("page, charts", list(zip(PAGES, [3, 2, 3, 1, 2])))
 def test_every_page_renders_the_sample_with_the_notice(page, charts, monkeypatch, tmp_path):
     monkeypatch.setattr(ui, "DASHBOARD", tmp_path)
     at = _page(page)
