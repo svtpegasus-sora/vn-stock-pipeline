@@ -9,11 +9,12 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from app.logic import DISCLAIMER
+from app.logic import DEMO_NOTICE, DISCLAIMER
 
 ROOT = Path(__file__).resolve().parents[1]
 DASHBOARD = Path(os.environ.get("VN_STOCK_DASHBOARD", ROOT / "warehouse" / "dashboard"))
 REPORTS = ROOT / "backtest" / "reports"
+SAMPLE = ROOT / "app" / "sample"   # made-up data for demo mode, written by python -m app.make_sample
 
 # One colour system (validated default categorical slots; diverging blue/red for up/down; gray for context).
 MAIN, COMPARE, UP, DOWN, MUTED, GRID = "#257de0", "#f47230", "#257de0", "#ec4647", "#a3a3a3", "#ececec"
@@ -60,8 +61,15 @@ def _theme() -> alt.theme.ThemeConfig:
     }
 
 
+def is_demo() -> bool:
+    """No real extract here (a fresh clone, the public link): every page shows the sample instead."""
+    return not (DASHBOARD / "meta.parquet").exists()
+
+
 def setup(title: str) -> None:
     st.markdown(CSS, unsafe_allow_html=True)
+    if is_demo():
+        st.warning(f"**Bản demo.** {DEMO_NOTICE} Các mã M01 đến M40 là cổ phiếu tưởng tượng.", icon="🧪")
     st.title(title)
 
 
@@ -112,7 +120,7 @@ def _read(path: str, mtime: float) -> pd.DataFrame:
 
 
 def load(name: str) -> pd.DataFrame:
-    p = DASHBOARD / f"{name}.parquet"
+    p = (SAMPLE if is_demo() else DASHBOARD) / f"{name}.parquet"
     if not p.exists():
         st.warning(f"Chưa có dữ liệu cho dashboard ({p}). Chạy `python -m app.export` sau `dbt build`.")
         st.stop()
@@ -125,14 +133,16 @@ def _read_csv(path: str, mtime: float) -> pd.DataFrame:
 
 
 def report(name: str) -> pd.DataFrame | None:
-    p = REPORTS / name
+    p = SAMPLE / name
+    if not (is_demo() and p.exists()):   # reports without a sample version are real, computed results
+        p = REPORTS / name
     return _read_csv(str(p), p.stat().st_mtime) if p.exists() else None
 
 
 PERIODS = {"1 tháng": 31, "6 tháng": 183, "1 năm": 365, "5 năm": 5 * 365, "Tất cả": None}
 
 
-def period_picker(key: str, default: str = "1 năm") -> int | None:
-    choice = st.segmented_control("Khoảng thời gian", list(PERIODS), default=default, key=key,
+def period_picker(key: str, default: str = "1 năm", skip: str | None = None) -> int | None:
+    choice = st.segmented_control("Khoảng thời gian", [p for p in PERIODS if p != skip], default=default, key=key,
                                   label_visibility="collapsed")
     return PERIODS[choice or default]

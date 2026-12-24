@@ -13,6 +13,8 @@ CONFIG = "B: HOSE"  # the configuration signals.tonight uses (backtest/reports/t
 
 def render() -> None:
     ui.setup("Mô hình có kiếm được tiền không?")
+    ui.note("Mô hình là một chương trình học từ giá quá khứ để đoán cổ phiếu nào sắp tăng. Trang này cho nó mua bán thử trên "
+            "dữ liệu cũ, không dùng tiền thật.")
     eq = ui.report("tonight_config_equity.csv")
     summ = ui.report("tonight_config.csv")
     if eq is None or summ is None:
@@ -76,12 +78,19 @@ def render() -> None:
         tooltip=[alt.Tooltip("year_label:N", title="Năm"), alt.Tooltip("series:N", title=""),
                  alt.Tooltip("text:N", title="Thay đổi")])
     ui.chart(bars.properties(height=260))
-    ui.note("Mô hình có nhiều lệnh nhất trong 2020-2022; từ 2023 gần như không có lệnh vì yêu cầu xác suất cao. "
-            "Một mô hình chỉ đúng vài năm có thể chỉ là may mắn.")
+    if ui.is_demo():
+        ui.note("Một lệnh là một lần mua rồi bán. Giá mẫu có cài sẵn một quy luật để mô hình tìm ra, nên kết quả ở đây không nói "
+                "lên điều gì về thị trường thật. Kết quả trên giá thật có trong README của dự án.")
+    else:
+        ui.note("Mô hình có nhiều lệnh nhất trong 2020-2022; từ 2023 gần như không có lệnh vì yêu cầu xác suất cao. "
+                "Một mô hình chỉ đúng vài năm có thể chỉ là may mắn.")
 
     st.subheader("Bài học: dùng danh sách VN30 của hôm nay để kiểm tra quá khứ là tự lừa mình")
     sv = ui.report("survivorship.csv")
     if sv is not None:
+        if ui.is_demo():
+            st.info("Riêng biểu đồ này không phải dữ liệu mẫu: đây là kết quả thử nghiệm trên giá thật đã tính sẵn từ trước, "
+                    "chỉ gồm số trung bình. Vẫn không phải lời khuyên đầu tư.")
         keep = {"hgb nested threshold top3": "Mô hình (học trên VN30)", "hgb p>=0.55 top3": "Mô hình, ngưỡng cố định 55%",
                 "rule ma5_over_ma20_trend": "Luật đơn giản MA5 cắt MA20", "benchmark_every_session": "Mua bất kỳ mỗi phiên"}
         v = sv[sv["strategy"].isin(keep)].assign(name=lambda d: d["strategy"].map(keep))

@@ -4,6 +4,7 @@ from __future__ import annotations
 import pandas as pd
 
 DISCLAIMER = "Kết quả từ dữ liệu quá khứ, không phải lời khuyên đầu tư."
+DEMO_NOTICE = "Đây là dữ liệu mẫu do máy tự tạo, không phải giá thật, không phải lời khuyên đầu tư."
 
 
 def num(x: float, decimals: int = 0) -> str:

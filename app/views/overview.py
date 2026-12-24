@@ -28,6 +28,8 @@ def render() -> None:
             v = L.change_since(m["vn30_index"], m["trade_date"], last.trade_date - pd.Timedelta(days=start))
         col.metric(f"VN30 · {label}", L.pct(v), help="Thay đổi của chỉ số VN30 tự tính (xem 'Nghĩa là gì?' bên dưới).")
 
+    ui.note("VN30 là nhóm 30 cổ phiếu lớn, giao dịch nhiều nhất trên sàn HOSE (TP.HCM). Dấu + là giá tăng, dấu - là giá giảm.")
+
     st.subheader("VN30 qua thời gian")
     days = ui.period_picker("overview_period", "5 năm")
     v = m if days is None else m[m["trade_date"] >= last.trade_date - pd.Timedelta(days=days)]

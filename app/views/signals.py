@@ -11,6 +11,8 @@ from app import ui
 
 def render() -> None:
     ui.setup("Tín hiệu hôm nay")
+    ui.note("Tín hiệu là khi mô hình đoán một cổ phiếu có khả năng cao sẽ lãi nếu mua sáng mai và bán sau 2 ngày giao dịch. "
+            "Đây là phép thử, không phải lời khuyên mua bán.")
     allsig = ui.load("signals")
     if allsig.empty:
         st.info("Chưa có tín hiệu nào. Chạy `python -m signals.tonight`.")
@@ -55,7 +57,7 @@ def render() -> None:
         "Mã": h["signal_date"].map(picks).fillna("không có"),
         "Khả năng cao nhất": h["top"].map(lambda x: L.pct(x, 0, sign=False)),
         "Mức yêu cầu": h["th"].map(lambda x: L.pct(x, 0, sign=False))}), hide_index=True, width="stretch")
-    ui.note("Tín hiệu được lưu từ 21/12/2026. Kết quả thực tế của các tín hiệu cũ sẽ được theo dõi khi có đủ dữ liệu.")
+    ui.note(f"Tín hiệu được lưu từ {L.day(allsig['signal_date'].min())}. Kết quả thực tế của các tín hiệu cũ sẽ được theo dõi khi có đủ dữ liệu.")
 
     ui.glossary({
         "Khả năng có lãi": "Mô hình ước tính xác suất mua ở giá mở cửa sáng mai rồi bán sau 2 phiên sẽ lãi sau phí và thuế. "

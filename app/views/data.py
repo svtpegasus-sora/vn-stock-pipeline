@@ -34,6 +34,9 @@ def render() -> None:
                 "điểm bất thường nào.")
 
     st.subheader("Dữ liệu đi qua những bước nào?")
+    if ui.is_demo():
+        st.info("Đây là các bước của bản chạy thật. Trong bản demo, giá ở bước 1 và 2 do máy tự tạo; các bước sau chạy bằng "
+                "đúng mã nguồn của dự án. Bản demo đứng yên ở một ngày, không cập nhật hằng ngày.")
     steps = [
         ("1. Nguồn công khai", "Giá lịch sử từ VNDirect và Vietcap; danh sách VN30 từ thông báo của HOSE. Không đăng nhập."),
         ("2. Lưu bản gốc", "Mỗi mã một file Parquet, giữ nguyên câu trả lời của nguồn để không phải tải lại."),
