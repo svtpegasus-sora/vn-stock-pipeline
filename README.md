@@ -10,6 +10,25 @@ chất lượng, biến đổi bằng dbt trên DuckDB, chạy backtest và đư
 
 ![Dashboard, trang "Thị trường hôm nay": VN30 qua thời gian, mã tăng/giảm nhiều nhất, số mã tăng mỗi ngày](docs/img/demo.png)
 
+## Live demo
+
+**Link:** _(chưa có, điền link Streamlit vào đây)_
+
+Bản demo chạy bằng **dữ liệu mẫu do máy tự tạo** (40 cổ phiếu tưởng tượng M01 đến M40): không phải giá thật, không phải
+lời khuyên đầu tư. Mỗi trang đều ghi rõ điều này.
+
+Chạy demo trên máy (Python 3.12, không cần tải dữ liệu, không cần tài khoản):
+
+```bash
+git clone https://github.com/svtpegasus-sora/vn-stock-pipeline.git
+cd vn-stock-pipeline
+pip install -r app/requirements.txt
+streamlit run app/streamlit_app.py
+```
+
+Dashboard tự dùng bộ mẫu trong `app/sample/` khi chưa có bản trích thật ở `warehouse/dashboard/`; có bản trích thật thì
+dùng bản đó. Cách tạo lại bộ mẫu và cách đưa lên Streamlit Community Cloud: [app/README.md](app/README.md).
+
 ## Đọc trong 2 phút
 
 | | |
@@ -17,7 +36,7 @@ chất lượng, biến đổi bằng dbt trên DuckDB, chạy backtest và đư
 | **Làm gì** | Mỗi ngày giao dịch, lúc 16:00: tải giá của 417 mã và số liệu mua/bán của nhà đầu tư nước ngoài, dựng lại kho dữ liệu, chấm điểm các mã VN30 cho phiên mai, rồi tự kiểm tra chất lượng dữ liệu. Không cần ai bấm nút. |
 | **Dữ liệu** | 1,07 triệu dòng giá ngày (2015 → nay): 412 mã HOSE + 5 mã từng thuộc VN30 đã rời sàn; lịch sử thành phần rổ VN30 từ 2014, dựng lại từ thông báo công khai của HOSE. |
 | **Công nghệ** | Python, Parquet, DuckDB, dbt, Dagster, Windows Task Scheduler, scikit-learn, Streamlit, FastAPI, pytest, GitHub Actions. |
-| **Kiểm soát chất lượng** | 134 test tự động (không cần mạng), 51 dbt tests, 9 kiểm tra chất lượng dữ liệu sau mỗi lần nạp, giao kèo dữ liệu (data contract) có số phiên bản. |
+| **Kiểm soát chất lượng** | 145 test tự động (không cần mạng), 51 dbt tests, 9 kiểm tra chất lượng dữ liệu sau mỗi lần nạp, giao kèo dữ liệu (data contract) có số phiên bản. |
 | **Dashboard và API** | Dashboard 5 trang cho người không rành chứng khoán: mỗi trang một câu kết luận, một biểu đồ, giải thích thuật ngữ ngay tại chỗ ([xem](#dashboard)). API chỉ đọc 14 endpoint, có Swagger ([xem](#api)). |
 | **Bài học đáng giá nhất** | Dùng rổ VN30 *hôm nay* để backtest cho *quá khứ* làm kết quả đẹp hơn thực tế hơn 4 lần (+1,28% so với +0,29% mỗi lệnh). Phải dựng lại rổ theo từng thời điểm mới đo đúng ([chi tiết](#kết-quả)). |
 
@@ -197,7 +216,7 @@ python -m ingest.quality             # chỉ kiểm tra chất lượng
 streamlit run app/streamlit_app.py   # dashboard
 uvicorn api.main:app --port 8000     # API, Swagger ở http://localhost:8000/docs
 
-pytest                               # 134 test, không cần mạng
+pytest                               # 145 test, không cần mạng
 ruff check .
 ```
 
@@ -259,7 +278,7 @@ DuckDB warehouse with dbt (51 tests), scores tomorrow's VN30 candidates with a w
 runs nine plain-language data-quality checks, and refreshes a five-page Streamlit dashboard written for readers who do
 not follow stocks, plus a read-only FastAPI service (14 GET endpoints, Swagger docs, paging, rate limit) over the same
 data. Windows Task Scheduler runs
-it in production, with a Dagster asset graph alongside; 134 pytest tests run offline in GitHub Actions.
+it in production, with a Dagster asset graph alongside; 145 pytest tests run offline in GitHub Actions.
 
 A point-in-time VN30 membership history, rebuilt from public HOSE notices back to 2014, shows how much survivorship bias
 flatters a backtest: a model trained on VN30 only earns +1.28% per trade on today's index members but only +0.29% on

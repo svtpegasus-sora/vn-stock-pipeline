@@ -17,6 +17,20 @@ streamlit run app/streamlit_app.py    # from the repository root, so .streamlit/
 | Tín hiệu hôm nay | Which stocks did the model pick tonight, and if none, why? | `signals` |
 | Dữ liệu đến từ đâu? | Where the data comes from, how fresh it is, what was cleaned | `meta`, `quality`, `calendar`, `tables`, `dbt_results` |
 
+## Demo mode
+
+Without `warehouse/dashboard/meta.parquet` (a fresh clone, the public link) the app reads `app/sample/` instead and every
+page says that the data is made up. Once `python -m app.export` has run, the real extract is used and nothing else changes.
+
+`python -m app.make_sample` rewrites the sample (about a minute, fixed seed): invented prices for 40 imaginary stocks go
+through the project's own dbt build, backtest, signals and export, so the schema is the real one. Rerun it after changing
+the columns of the extract. The survivorship chart is the one exception: it always shows the committed real averages, and
+says so.
+
+Deploy on Streamlit Community Cloud: repository `svtpegasus-sora/vn-stock-pipeline`, branch `main`, main file
+`app/streamlit_app.py`, Python 3.12 (Advanced settings). No secrets. It installs `app/requirements.txt`, not the one in
+the root.
+
 ## Why an extract
 
 The app never opens `warehouse/dev.duckdb`. A DuckDB file allows one writer, and a dashboard holding even a

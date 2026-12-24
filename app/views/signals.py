@@ -11,6 +11,8 @@ from app import ui
 
 def render() -> None:
     ui.setup("Tín hiệu hôm nay")
+    ui.note("Tín hiệu là khi mô hình đoán một cổ phiếu có khả năng cao sẽ lãi nếu mua sáng mai và bán sau 2 ngày giao dịch. "
+            "Đây là phép thử, không phải lời khuyên mua bán.")
     allsig = ui.load("signals")
     if allsig.empty:
         st.info("Chưa có tín hiệu nào. Chạy `python -m signals.tonight`.")
@@ -24,7 +26,7 @@ def render() -> None:
     v = sig.assign(text=sig["probability"].map(lambda x: L.pct(x, 0, sign=False)),
                    kind=["Đủ điều kiện" if s else "Chưa đủ" for s in sig["is_signal"]])
     xs = alt.Scale(domain=[0, max(1.0, th + 0.05)])
-    base = alt.Chart(v).encode(y=alt.Y("symbol:N", sort=alt.EncodingSortField("probability", order="descending"), title=None),
+    base = alt.Chart(v).encode(y=alt.Y("symbol:N", sort=v["symbol"].tolist(), title=None),
                                x=alt.X("probability:Q", title=None, scale=xs, axis=alt.Axis(format=".0%", tickMinStep=0.01)))
     bars = base.mark_bar(cornerRadiusEnd=4, height=12).encode(
         color=alt.Color("kind:N", title=None, scale=alt.Scale(domain=["Đủ điều kiện", "Chưa đủ"], range=[ui.MAIN, "#b6d5f8"])),
@@ -55,7 +57,8 @@ def render() -> None:
         "Mã": h["signal_date"].map(picks).fillna("không có"),
         "Khả năng cao nhất": h["top"].map(lambda x: L.pct(x, 0, sign=False)),
         "Mức yêu cầu": h["th"].map(lambda x: L.pct(x, 0, sign=False))}), hide_index=True, width="stretch")
-    ui.note("Tín hiệu được lưu từ 21/12/2026. Kết quả thực tế của các tín hiệu cũ sẽ được theo dõi khi có đủ dữ liệu.")
+    ui.note(f"Tín hiệu được lưu từ {L.day(allsig['signal_date'].min())}. "
+            "Kết quả thực tế của các tín hiệu cũ sẽ được theo dõi khi có đủ dữ liệu.")
 
     ui.glossary({
         "Khả năng có lãi": "Mô hình ước tính xác suất mua ở giá mở cửa sáng mai rồi bán sau 2 phiên sẽ lãi sau phí và thuế. "

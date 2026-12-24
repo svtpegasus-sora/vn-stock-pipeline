@@ -1,0 +1,6 @@
+# Dashboard only. Streamlit Community Cloud reads this file because it sits next to app/streamlit_app.py.
+# Python 3.12. Same versions as ../requirements.txt (checked in tests/test_app_demo.py).
+altair==6.4.0
+pandas==3.1.2
+pyarrow==26.0.1
+streamlit==1.69.0

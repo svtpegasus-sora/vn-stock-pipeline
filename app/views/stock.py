@@ -11,6 +11,7 @@ from app import ui
 
 def render() -> None:
     ui.setup("Một mã cổ phiếu")
+    ui.note("Mỗi công ty trên sàn chứng khoán có một mã ngắn. Chọn một mã để xem giá của nó tăng hay giảm.")
     prices = ui.load("prices")
     sym = ui.load("symbols")
     ff = ui.load("foreign_flows")
@@ -26,7 +27,7 @@ def render() -> None:
                           help="30 mã đầu danh sách thuộc VN30 hôm nay; sau đó là các mã khác trên HOSE.")
     st.query_params["ma"] = choice
     with c2:
-        days = ui.period_picker("stock_period", "1 năm")
+        days = ui.period_picker("stock_period", "1 năm", skip="5 năm" if ui.is_demo() else None)  # sample: 2 years
     label = next(k for k, v in ui.PERIODS.items() if v == days)
     p = prices[prices["symbol"] == choice].sort_values("trade_date")
     p["trade_date"] = pd.to_datetime(p["trade_date"])
@@ -70,8 +71,11 @@ def render() -> None:
         tooltip=[alt.Tooltip("text:N", title="Giá trị giao dịch")]).properties(height=120))
     ui.note("Cột xám: giá trị cổ phiếu được mua bán mỗi ngày. Cột cao là ngày nhiều người quan tâm.")
 
+    ui.note("Đường xanh: giá mỗi ngày. Đường cam: giá trung bình của 50 ngày giao dịch gần nhất, cho thấy xu hướng chung.")
+
     st.subheader("Mức độ tăng nóng (RSI)")
     st.markdown(f"RSI 14 phiên hiện là **{L.num(last.rsi14) if pd.notna(last.rsi14) else '-'}**: {L.rsi_words(last.rsi14)}.")
+    ui.note("RSI là thang điểm từ 0 đến 100: trên 70 là giá vừa lên rất nhanh, dưới 30 là vừa xuống rất nhanh.")
 
     st.subheader("Nhà đầu tư nước ngoài")
     row = ff[ff["symbol"] == choice].sort_values("trade_date").tail(1)
@@ -79,6 +83,7 @@ def render() -> None:
         st.markdown("Chưa có số liệu khối ngoại cho mã này.")
     else:
         st.markdown(L.foreign_words(row.iloc[0]))
+        ui.note("Mua ròng: họ mua nhiều hơn bán. Bán ròng: họ bán nhiều hơn mua.")
     ui.note("Số liệu khối ngoại mới được thu thập từ 22/12/2026 nên chưa có lịch sử để vẽ biểu đồ.")
 
     ui.glossary({

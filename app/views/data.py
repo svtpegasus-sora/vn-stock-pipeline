@@ -30,10 +30,13 @@ def render() -> None:
     clean = float(allrow["share_clean"].iloc[0]) if len(allrow) else float("nan")
     ui.takeaway(f"Dữ liệu đã có đến phiên {L.day(meta.last_session)}, tải lần gần nhất lúc {_vn_time(meta.last_ingested_at)}. "
                 f"Gồm {L.num(len(sym))} mã cổ phiếu HOSE và "
-                f"{L.num(n_rows / 1e6, 2)} triệu dòng giá từ năm 2015; khoảng {L.pct(clean, 0, sign=False)} số dòng không có "
-                "điểm bất thường nào.")
+                f"{L.num(n_rows / 1e6, 2)} triệu dòng giá từ năm 2015; khoảng {L.pct(clean, int(clean > 0.995), sign=False)} số dòng "
+                "không có điểm bất thường nào.")
 
     st.subheader("Dữ liệu đi qua những bước nào?")
+    if ui.is_demo():
+        st.info("Đây là các bước của bản chạy thật. Trong bản demo, giá ở bước 1 và 2 do máy tự tạo; các bước sau chạy bằng "
+                "đúng mã nguồn của dự án. Bản demo đứng yên ở một ngày, không cập nhật hằng ngày.")
     steps = [
         ("1. Nguồn công khai", "Giá lịch sử từ VNDirect và Vietcap; danh sách VN30 từ thông báo của HOSE. Không đăng nhập."),
         ("2. Lưu bản gốc", "Mỗi mã một file Parquet, giữ nguyên câu trả lời của nguồn để không phải tải lại."),
