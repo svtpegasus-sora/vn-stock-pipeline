@@ -12,7 +12,7 @@ chất lượng, biến đổi bằng dbt trên DuckDB, chạy backtest và đư
 
 ## Live demo
 
-**Link:** _(chưa có, điền link Streamlit vào đây)_
+**Link:** <https://vn-stock-pipeline-r8nsg3x8uxtgxnhlyqtvjm.streamlit.app/>
 
 Bản demo chạy bằng **dữ liệu mẫu do máy tự tạo** (40 cổ phiếu tưởng tượng M01 đến M40): không phải giá thật, không phải
 lời khuyên đầu tư. Mỗi trang đều ghi rõ điều này.
