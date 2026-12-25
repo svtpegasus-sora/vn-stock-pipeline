@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime as dt
 import os
 import warnings
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -34,7 +35,7 @@ def data(tmp_path):
     days = pd.bdate_range("2026-12-01", "2026-12-22")
     _write(dash, "meta", pd.DataFrame({"exported_at": [pd.Timestamp("2026-12-22 10:00", tz="UTC")],
                                         "last_session": [dt.date(2026, 12, 22)],
-                                        "last_ingested_at": [pd.Timestamp("2026-12-22 16:00", tz="Asia/Saigon")],
+                                        "last_ingested_at": [pd.Timestamp("2026-12-22 16:00", tz="Asia/Ho_Chi_Minh")],
                                         "warehouse_modified": [pd.Timestamp("2026-12-22 09:59", tz="UTC")]}))
     syms = ["AAA", "BBB", "CCC", "VNM"]
     _write(dash, "symbols", pd.DataFrame({
@@ -226,6 +227,13 @@ def test_openapi_documents_every_route_in_vietnamese(client):
     assert all(t["description"] for t in spec["tags"])
     assert "lời khuyên đầu tư" in spec["info"]["description"]
     assert spec["components"]["schemas"]["Price"]["properties"]["rsi14"]["description"].startswith("RSI 14 phiên")
+
+
+def test_sample_signals_match_the_sample_backtest():
+    sample = Path(__file__).resolve().parents[2] / "app" / "sample"
+    c = TestClient(create_app(Store(sample, sample), rate_limit=0))
+    s = c.get("/v1/signals/latest").json()
+    assert s["matches_config_in_use"] is True and s["config_in_use"] == c.get("/v1/backtest").json()["in_use"]
 
 
 def test_rate_limit_window():
